@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# Turns a Raspberry Pi into GuildFM's kiosk. From power on it logs in to a session of its own
+# that shows only GuildFM, full screen in Chromium, turned to portrait with touch turned to
+# match. The normal desktop stays installed for when the Pi needs looking after.
+#
+# For Raspberry Pi OS with the desktop (trixie), logging in by itself as the user who runs this,
+# with sudo. Copy it to the Pi and run it there:
+#
+#   ./setup-kiosk.sh [address ...]
+#
+# The kiosk opens the first of the addresses that answers, and every minute looks again, moving
+# when another has been first twice running. With none given they're https://guildfm.com, then
+# the office machine by its address, http://10.240.1.61, which still answers when guildfm.com
+# can't (the office's internet or Caddy is down). Not http://guildfm.local: GuildFM sends pages
+# opened by name on to guildfm.com. Each address is a site of its own to the browser, so the kiosk
+# has to be signed in on each.
+#
+# ROTATION=90 before the command turns the screen another way: 270 suits the office's screen and
+# is the default, 90 is for a portrait screen that comes out upside down at 270, and 0 or 180 are
+# landscape. Run it again to change either. `./setup-kiosk.sh desktop` goes back to the normal
+# desktop, and running it without `desktop` comes back to the kiosk. Either way the change shows
+# from the next start, or now with: sudo systemctl restart lightdm
+set -euo pipefail
+
+KIOSK=$HOME/.config/guildfm-kiosk
+LIGHTDM=/etc/lightdm/lightdm.conf
+
+login_to() { sudo sed -i "s/^#\?autologin-session=.*/autologin-session=$1/" "$LIGHTDM"; }
+
+if [ "${1:-}" = desktop ]; then
+	login_to rpd-labwc
+	echo "The desktop comes back from the next start."
+	exit
+fi
+
+URLS=$(for url in "$@"; do printf '%s ' "${url%/}"; done)
+URLS=${URLS% }
+URLS=${URLS:-https://guildfm.com http://10.240.1.61}
+ROTATION=${ROTATION:-270}
+# labwc turns the picture but not touch, which libinput turns with a calibration matrix.
+case $ROTATION in
+	0) TRANSFORM=normal MATRIX="1 0 0 0 1 0" ;;
+	90) TRANSFORM=90 MATRIX="0 -1 1 1 0 0" ;;
+	180) TRANSFORM=180 MATRIX="-1 0 1 0 -1 1" ;;
+	270) TRANSFORM=270 MATRIX="0 1 0 -1 0 1" ;;
+	*) echo "The rotation is 0, 90, 180 or 270."; exit 1 ;;
+esac
+command -v labwc-pi chromium kanshi > /dev/null || { echo "This needs Raspberry Pi OS with the desktop."; exit 1; }
+
+echo "== The kiosk's session, in $KIOSK"
+mkdir -p "$KIOSK/labwc"
+
+# Keeps DEBUG_PORT if it's set, such as in the middle of signing in.
+DEBUG_PORT=$(sed -n 's/^DEBUG_PORT=//p' "$KIOSK/kiosk.conf" 2> /dev/null || true)
+cat > "$KIOSK/kiosk.conf" << EOF
+# GuildFM's addresses, in order: the kiosk opens the first that answers.
+URLS="$URLS"
+# A port for Chromium's remote debugging (on this Pi only, 127.0.0.1), such as 9222, to sign the
+# kiosk in from a laptop through ssh -L. Leave it empty the rest of the time.
+DEBUG_PORT=$DEBUG_PORT
+EOF
+
+cat > "$KIOSK/run-browser" << 'EOF'
+#!/bin/sh
+# Shows GuildFM full screen on the first of its addresses that answers, and opens it again if
+# Chromium stops, reading kiosk.conf each time. Started by the kiosk session.
+PROFILE=$HOME/.local/share/guildfm-kiosk/chromium
+mkdir -p "$PROFILE"
+
+first_answering() {
+	for url in $URLS; do
+		if curl -fs -o /dev/null --connect-timeout 3 --max-time 8 "$url"; then
+			echo "$url"
+			return
+		fi
+	done
+}
+
+while :; do
+	. "$HOME/.config/guildfm-kiosk/kiosk.conf"
+	# Waits for GuildFM to answer, so starting before the network doesn't leave an error page.
+	url=$(first_answering)
+	if [ -z "$url" ]; then
+		sleep 5
+		continue
+	fi
+	# The kiosk is usually switched off at the wall: don't offer to restore pages after that.
+	sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[A-Za-z]*"/"exit_type":"Normal"/' \
+		"$PROFILE/Default/Preferences" 2> /dev/null || true
+	# Raspberry Pi OS turns screen reader support on for every page; nobody uses one here, and it
+	# costs the Pi work on every change to the screen.
+	chromium --kiosk --ozone-platform=wayland --user-data-dir="$PROFILE" \
+		--no-first-run --noerrdialogs --password-store=basic --hide-crash-restore-bubble \
+		--disable-pinch --overscroll-history-navigation=0 --disable-renderer-accessibility \
+		${DEBUG_PORT:+--remote-debugging-port=$DEBUG_PORT} "$url" &
+	browser=$!
+	# Every minute, looks for a better address: guildfm.com back after the internet was down, or
+	# the next one when this one stops answering. Moves when the same one is first twice running,
+	# so one slow answer doesn't restart the screen.
+	ticks=0
+	seen=
+	while kill -0 "$browser" 2> /dev/null; do
+		sleep 5
+		ticks=$((ticks + 1))
+		[ $((ticks % 12)) -eq 0 ] || continue
+		best=$(first_answering)
+		if [ -z "$best" ] || [ "$best" = "$url" ]; then
+			seen=
+		elif [ "$best" = "$seen" ]; then
+			kill "$browser"
+		else
+			seen=$best
+		fi
+	done
+	wait "$browser"
+	sleep 2
+done
+EOF
+chmod 755 "$KIOSK/run-browser"
+
+# kanshi also turns the screen again when the monitor is switched off and on.
+cat > "$KIOSK/kanshi" << EOF
+profile kiosk {
+	output * enable transform $TRANSFORM
+}
+EOF
+
+cat > "$KIOSK/labwc/autostart" << EOF
+kanshi --config $KIOSK/kanshi &
+$KIOSK/run-browser &
+EOF
+
+{
+	echo "XCURSOR_THEME=guildfm-blank"
+	echo "XCURSOR_SIZE=24"
+	grep "^XKB_" "$HOME/.config/labwc/environment" 2> /dev/null || true
+} > "$KIOSK/labwc/environment"
+
+# Touch reaches the page as touch rather than as a mouse, so lists scroll under a finger.
+cat > "$KIOSK/labwc/rc.xml" << EOF
+<?xml version="1.0"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+	<touch mouseEmulation="no"/>
+	<libinput>
+		<device category="touch">
+			<calibrationMatrix>$MATRIX</calibrationMatrix>
+		</device>
+	</libinput>
+</openbox_config>
+EOF
+
+echo "== No cursor: a cursor theme where every cursor is empty"
+python3 - << 'EOF'
+import os
+import struct
+
+theme = os.path.expanduser("~/.icons/guildfm-blank")
+cursors = os.path.join(theme, "cursors")
+os.makedirs(cursors, exist_ok=True)
+size, image = 24, 0xFFFD0002
+# An Xcursor file: its header, a table of one image, then the image, every pixel transparent.
+blank = struct.pack("<4sIII", b"Xcur", 16, 0x10000, 1) + struct.pack("<III", image, size, 28)
+blank += struct.pack("<9I", 36, image, size, 1, size, size, 0, 0, 0) + bytes(4 * size * size)
+with open(os.path.join(cursors, "blank"), "wb") as file:
+    file.write(blank)
+# Every cursor name any installed theme has, so nothing falls back to a visible one.
+names = {"default", "left_ptr", "pointer", "hand2", "text", "xterm", "wait", "watch", "grabbing"}
+for root in ("/usr/share/icons", os.path.expanduser("~/.local/share/icons")):
+    for other in os.listdir(root) if os.path.isdir(root) else []:
+        if other != "guildfm-blank" and os.path.isdir(os.path.join(root, other, "cursors")):
+            names.update(os.listdir(os.path.join(root, other, "cursors")))
+for name in names - {"blank"}:
+    link = os.path.join(cursors, name)
+    if os.path.lexists(link):
+        os.remove(link)
+    os.symlink("blank", link)
+with open(os.path.join(theme, "index.theme"), "w") as file:
+    file.write("[Icon Theme]\nName=guildfm-blank\nComment=No cursor, for GuildFM's kiosk\n")
+EOF
+
+echo "== Chromium: no offers to save the password, translate, or sign in to Google"
+sudo mkdir -p /etc/chromium/policies/managed
+sudo tee /etc/chromium/policies/managed/guildfm-kiosk.json > /dev/null << 'EOF'
+{
+  "PasswordManagerEnabled": false,
+  "TranslateEnabled": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "BrowserSignin": 0,
+  "DefaultNotificationsSetting": 2,
+  "DefaultGeolocationSetting": 2,
+  "CommandLineFlagSecurityWarningsEnabled": false
+}
+EOF
+
+echo "== Wi-Fi power saving off, which drops GuildFM's live connection now and then"
+sudo tee /etc/NetworkManager/conf.d/guildfm-kiosk.conf > /dev/null << 'EOF'
+[connection]
+wifi.powersave = 2
+EOF
+
+echo "== Logging in to the kiosk session"
+sudo tee /usr/share/wayland-sessions/guildfm-kiosk.desktop > /dev/null << EOF
+[Desktop Entry]
+Name=GuildFM kiosk
+Comment=GuildFM full screen, and nothing else
+Exec=/usr/bin/labwc-pi -C $KIOSK/labwc
+Type=Application
+EOF
+if ! grep -q "^autologin-user=$USER$" "$LIGHTDM"; then
+	sudo raspi-config nonint do_boot_behaviour B4 # the desktop, logged in by itself
+fi
+login_to guildfm-kiosk
+
+echo "Done: the kiosk tries $URLS, turned $ROTATION degrees, from the next start."

@@ -96,6 +96,24 @@ Browsers more and more insist on HTTPS, and some refuse `http://guildfm.local` o
 
 To set it up, put the AWS user's key in `~guildfm/.caddy-route53.env` (`AWS_ACCESS_KEY_ID=` and `AWS_SECRET_ACCESS_KEY=` lines), then run `sudo deploy/setup-https.sh` in `~/guildfm`. It sets the fixed address (from the next restart of the machine), installs Caddy with its Route 53 module, waits for the certificate and turns `PUBLIC_URL` on. It's safe to run again. Caddy's settings are `deploy/Caddyfile`; its logs are `journalctl -u caddy`.
 
+## The kiosk's Raspberry Pi
+
+The kiosk is a Raspberry Pi 4 behind the portrait touchscreen (an iiyama PLT2236), running Raspberry Pi OS with the desktop, as `guildfm`, with passwordless sudo, at `guildfm-kiosk.local`. `deploy/setup-kiosk.sh` turns it into the kiosk: from power on it logs in to a session of its own with nothing but GuildFM, full screen in Chromium, turned to portrait with touch turned to match, and no cursor. Chromium starts again if it stops. Copy the script over and run it:
+
+```
+scp deploy/setup-kiosk.sh guildfm@guildfm-kiosk.local:
+ssh guildfm@guildfm-kiosk.local ./setup-kiosk.sh
+ssh guildfm@guildfm-kiosk.local sudo systemctl restart lightdm
+```
+
+**Addresses.** The kiosk opens the first address that answers: `https://guildfm.com`, then the office machine by its address, `http://10.240.1.61`, which still works when the office's internet or Caddy is down. (`http://guildfm.local` would be no use as a fallback, since GuildFM sends pages opened by name on to guildfm.com.) It waits until one answers, and every minute it looks again, moving when another has been first twice running, so it goes back to guildfm.com once that's back. To try others, list them after the command in order, such as a laptop running `make serve` last. Each address is a site of its own to the browser, so the kiosk needs signing in on each.
+
+**Turning the screen.** `ROTATION=90` before `./setup-kiosk.sh` turns it another way: 270 suits the office's screen and is the default, 90 is for a portrait screen that comes out upside down at 270, and 0 or 180 are landscape. Touch turns with the picture. `./setup-kiosk.sh desktop` goes back to the normal desktop for looking after the Pi, and running it without `desktop` comes back. Its settings are in `~/.config/guildfm-kiosk` on the Pi, and the addresses are in `kiosk.conf` there.
+
+**The network.** The Pi joins whichever saved network is in range, and a cable works with no setting up. To save another Wi-Fi network: `sudo nmcli connection add type wifi ifname wlan0 con-name Office ssid Office wifi-sec.key-mgmt wpa-psk wifi-sec.psk 'the password'`, with the network's name in place of both `Office`s.
+
+**Signing it in.** Make the kiosk's account as the [help](web/src/help/topics/kiosk.md) describes. The Pi has no keyboard, so sign it in from a laptop through Chromium's debugging port: set `DEBUG_PORT=9222` in `kiosk.conf`, restart Chromium with `pkill -x chromium` (it opens again by itself, reading `kiosk.conf`), then run `ssh -N -L 9222:127.0.0.1:9222 guildfm@guildfm-kiosk.local` and open `chrome://inspect` in Chrome on the laptop. Inspect the GuildFM page and sign in there; for the other addresses, open each in a new tab from `chrome://inspect`, sign in, and close it. Empty `DEBUG_PORT` again and restart Chromium the same way. A USB keyboard plugged into the Pi works too.
+
 ## Connecting Spotify
 
 Only needed for importing playlists. Spotify only sends people back to `http://127.0.0.1:8000` after they sign in, which on the office machine is nothing, since GuildFM listens on port 80 there. Connect from a laptop through an SSH tunnel instead, so that address on the laptop reaches GuildFM on the office machine:
