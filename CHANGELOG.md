@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Added
 
 - The kiosk's screen switches off outside the playback hours, unless Play has GuildFM playing
