@@ -2,10 +2,12 @@
 # Turns a Raspberry Pi into GuildFM's kiosk. From power on it logs in to a session of its own
 # that shows only GuildFM, full screen in Chromium, turned to portrait with touch turned to
 # match. Outside GuildFM's playback hours the screen is off, and a tap wakes it for a few minutes
-# (kiosk-screen.py). The normal desktop stays installed for when the Pi needs looking after.
+# (kiosk-screen.py). From power on until GuildFM shows, the screen shows GuildFM's logo and
+# "Loading…" (kiosk-splash.png), upright. The normal desktop stays installed for when the Pi needs
+# looking after.
 #
 # For Raspberry Pi OS with the desktop (trixie), logging in by itself as the user who runs this,
-# with sudo. Copy it to the Pi with kiosk-screen.py, and run it there:
+# with sudo. Copy it to the Pi with kiosk-screen.py and kiosk-splash.png, and run it there:
 #
 #   ./setup-kiosk.sh [address ...]
 #
@@ -48,8 +50,12 @@ case $ROTATION in
 esac
 command -v labwc-pi chromium kanshi > /dev/null || { echo "This needs Raspberry Pi OS with the desktop."; exit 1; }
 SCREEN=$(dirname "$0")/kiosk-screen.py
-[ -f "$SCREEN" ] || { echo "Copy kiosk-screen.py to the Pi too, next to this script."; exit 1; }
+SPLASH=$(dirname "$0")/kiosk-splash.png
+for file in "$SCREEN" "$SPLASH"; do
+	[ -f "$file" ] || { echo "Copy $(basename "$file") to the Pi too, next to this script."; exit 1; }
+done
 command -v wlopm > /dev/null || sudo apt-get install -y wlopm # switches the screen off and on
+command -v swaybg > /dev/null || sudo apt-get install -y swaybg # the picture behind GuildFM
 
 echo "== The kiosk's session, in $KIOSK"
 mkdir -p "$KIOSK/labwc"
@@ -69,6 +75,7 @@ WAKE_MINUTES=${WAKE_MINUTES:-5}
 DEBUG_PORT=$DEBUG_PORT
 EOF
 install -m 644 "$SCREEN" "$KIOSK/screen.py"
+install -m 644 "$SPLASH" "$KIOSK/splash.png"
 
 cat > "$KIOSK/session" << 'EOF'
 #!/bin/sh
@@ -147,9 +154,11 @@ profile kiosk {
 }
 EOF
 
-# The screen's switching is logged: journalctl -t guildfm-kiosk-screen
+# The splash stays behind Chromium, so it shows until GuildFM opens, and while the kiosk waits for
+# it. The screen's switching is logged: journalctl -t guildfm-kiosk-screen
 cat > "$KIOSK/labwc/autostart" << EOF
 kanshi --config $KIOSK/kanshi &
+swaybg --image $KIOSK/splash.png --mode fill --color 1c1512 &
 $KIOSK/run-browser &
 sh -c 'while kill -0 \$LABWC_PID 2> /dev/null; do systemd-cat -t guildfm-kiosk-screen python3 $KIOSK/screen.py; sleep 5; done' &
 EOF
@@ -238,6 +247,62 @@ if grep -q "vc4.force_hotplug=" "$CMDLINE"; then
 else
 	sudo sed -i "1 s/\$/ vc4.force_hotplug=$PORT/" "$CMDLINE"
 fi
+
+echo "== Starting up: GuildFM's splash, not Raspberry Pi's"
+# No rainbow square from the firmware, and no raspberries or blinking cursor in the corner.
+CONFIG=/boot/firmware/config.txt
+grep -q "^disable_splash=1" "$CONFIG" ||
+	printf '\n[all]\n# GuildFM kiosk: no rainbow square at power on\ndisable_splash=1\n' | sudo tee -a "$CONFIG" > /dev/null
+for option in logo.nologo vt.global_cursor_default=0; do
+	grep -q "$option" "$CMDLINE" || sudo sed -i "1 s/\$/ $option/" "$CMDLINE"
+done
+# Plymouth shows the splash. Nothing has turned the screen yet while the Pi starts up, so the
+# picture is turned itself, the same way labwc turns the screen later. Plymouth runs from the
+# initramfs, which is built again only when the theme changed, since that takes a minute or two.
+THEME=/usr/share/plymouth/themes/guildfm
+NEW=$(mktemp -d)
+python3 - "$SPLASH" "$NEW/splash.png" "$ROTATION" << 'EOF'
+import sys
+
+from PIL import Image
+
+source, target, rotation = sys.argv[1], sys.argv[2], int(sys.argv[3])
+# As labwc's transforms: at 270 the picture turns a quarter clockwise, at 90 anticlockwise.
+turn = {90: Image.Transpose.ROTATE_90, 180: Image.Transpose.ROTATE_180}
+turn[270] = Image.Transpose.ROTATE_270
+image = Image.open(source)
+if rotation in turn:
+    image = image.transpose(turn[rotation])
+image.save(target)
+EOF
+cat > "$NEW/guildfm.plymouth" << EOF
+[Plymouth Theme]
+Name=GuildFM
+Description=GuildFM's logo and Loading, turned for the kiosk's screen
+ModuleName=script
+
+[script]
+ImageDir=$THEME
+ScriptFile=$THEME/guildfm.script
+EOF
+cat > "$NEW/guildfm.script" << 'EOF'
+Window.SetBackgroundTopColor(0.110, 0.082, 0.071);
+Window.SetBackgroundBottomColor(0.110, 0.082, 0.071);
+splash = Image("splash.png");
+scale = Math.Min(Window.GetWidth() / splash.GetWidth(), Window.GetHeight() / splash.GetHeight());
+splash = splash.Scale(splash.GetWidth() * scale, splash.GetHeight() * scale);
+sprite = Sprite(splash);
+sprite.SetX(Window.GetX() + (Window.GetWidth() - splash.GetWidth()) / 2);
+sprite.SetY(Window.GetY() + (Window.GetHeight() - splash.GetHeight()) / 2);
+EOF
+if ! diff -rq "$NEW" "$THEME" > /dev/null 2>&1 || [ "$(sudo plymouth-set-default-theme)" != guildfm ]; then
+	sudo mkdir -p "$THEME"
+	sudo install -m 644 "$NEW"/* "$THEME"/
+	sudo plymouth-set-default-theme guildfm
+	echo "   Building the initramfs again, with the splash in it"
+	sudo update-initramfs -u -k all
+fi
+rm -rf "$NEW"
 
 echo "== Logging in to the kiosk session"
 sudo tee /usr/share/wayland-sessions/guildfm-kiosk.desktop > /dev/null << EOF

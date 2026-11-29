@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The kiosk shows GuildFM's logo and "Loading…", upright, from power on until GuildFM opens,
+  instead of Raspberry Pi's splash and rainbow square on its side.
+
 ## [0.2.2] - 2026-11-29
 
 ### Added

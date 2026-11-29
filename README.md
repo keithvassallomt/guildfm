@@ -99,10 +99,10 @@ Before the tunnel (0.1.4), `guildfm.com` pointed at the machine's private addres
 
 ## The kiosk's Raspberry Pi
 
-The kiosk is a Raspberry Pi 4 behind the portrait touchscreen (an iiyama PLT2236), running Raspberry Pi OS with the desktop, as `guildfm`, with passwordless sudo, at `guildfm-kiosk.local`. `deploy/setup-kiosk.sh` turns it into the kiosk: from power on it logs in to a session of its own with nothing but GuildFM, full screen in Chromium, turned to portrait with touch turned to match, and no cursor. Chromium starts again if it stops, and so does the session itself, so the kiosk never ends up on a login screen. Copy the script and the screen helper over and run it:
+The kiosk is a Raspberry Pi 4 behind the portrait touchscreen (an iiyama PLT2236), running Raspberry Pi OS with the desktop, as `guildfm`, with passwordless sudo, at `guildfm-kiosk.local`. `deploy/setup-kiosk.sh` turns it into the kiosk: from power on it logs in to a session of its own with nothing but GuildFM, full screen in Chromium, turned to portrait with touch turned to match, and no cursor. Chromium starts again if it stops, and so does the session itself, so the kiosk never ends up on a login screen. From power on until GuildFM shows, the screen shows GuildFM's logo and "Loading…" (`deploy/kiosk-splash.png`), upright, instead of Raspberry Pi's splash and rainbow square: as the Pi starts up (a Plymouth theme, `guildfm`, with the picture turned for the screen), then behind Chromium while it waits for GuildFM. Copy the script, the screen helper and the splash over and run it:
 
 ```
-scp deploy/setup-kiosk.sh deploy/kiosk-screen.py guildfm@guildfm-kiosk.local:
+scp deploy/setup-kiosk.sh deploy/kiosk-screen.py deploy/kiosk-splash.png guildfm@guildfm-kiosk.local:
 ssh guildfm@guildfm-kiosk.local ./setup-kiosk.sh
 ssh guildfm@guildfm-kiosk.local sudo systemctl reboot
 ```
