@@ -12,7 +12,7 @@
 # The kiosk opens the first of the addresses that answers, and every minute looks again, moving
 # when another has been first twice running. With none given they're https://guildfm.com, then
 # the office machine by its address, http://10.240.1.61, which still answers when guildfm.com
-# can't (the office's internet or Caddy is down). Not http://guildfm.local: GuildFM sends pages
+# can't (the office's internet or Cloudflare is down). Not http://guildfm.local: GuildFM sends pages
 # opened by name on to guildfm.com. Each address is a site of its own to the browser, so the kiosk
 # has to be signed in on each.
 #
