@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Installing GuildFM from Chrome, on Android or a computer, shows a bigger dialog with
+  screenshots of it.
+
 ## [0.2.1] - 2026-11-29
 
 ### Added

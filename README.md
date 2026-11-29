@@ -95,7 +95,7 @@ People open GuildFM at `https://guildfm.com`. Browsers more and more insist on H
 - **On the office network:** the speakers fetch the DJ, jingles and announcements from GuildFM on port 80 by address, and the kiosk falls back to `http://10.240.1.61` when the internet is down. With `PUBLIC_URL=https://guildfm.com` in `.env`, GuildFM sends browsers that open a page over plain HTTP by name, such as `http://guildfm.local`, on to `https://guildfm.com`. Requests by address, like the speakers', are left alone.
 - **The address:** the machine is set to 10.240.1.61 itself, since the router isn't ours to change. If the router ever hands that address to something else as well, the two will clash, so if the speakers stop playing the DJ and jingles, check that first.
 
-Before the tunnel (0.1.4), `guildfm.com` pointed at the machine's private address, and Caddy served HTTPS with a Let's Encrypt certificate proved through Route 53. `sudo deploy/setup-https.sh` set that up, along with the fixed address and the nameservers in `/etc/resolv.conf`. Caddy still runs (`deploy/Caddyfile`, `journalctl -u caddy`), but nothing reaches it now, and with the DNS no longer in Route 53 its certificate won't renew.
+Before the tunnel (0.1.4), `guildfm.com` pointed at the machine's private address, and Caddy served HTTPS with a Let's Encrypt certificate proved through Route 53. `sudo deploy/setup-https.sh` set that up, along with the fixed address and the nameservers in `/etc/resolv.conf`. Nothing reaches Caddy now, and with the DNS no longer in Route 53 its certificate can't renew, so it's switched off: `sudo systemctl disable --now caddy` (its settings stay in `deploy/Caddyfile`).
 
 ## The kiosk's Raspberry Pi
 

@@ -13,6 +13,29 @@
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "screenshots": [
+    {
+      "src": "/help/shots/now-playing.user.phone.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "What's playing in the office"
+    },
+    {
+      "src": "/help/shots/queue-search.user.phone.webp",
+      "sizes": "780x1688",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Searching for a song to request"
+    },
+    {
+      "src": "/help/shots/now-playing.user.desktop.webp",
+      "sizes": "2560x1600",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "What's playing in the office, on a computer"
+    }
+  ],
   "shortcuts": [
     { "name": "Queue", "short_name": "Queue", "url": "/queue" }
   ]

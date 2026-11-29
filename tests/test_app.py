@@ -1,9 +1,11 @@
+import json
 import sqlite3
 
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
+from PIL import Image
 
-from guildfm.config import Settings
+from guildfm.config import ROOT, Settings
 from guildfm.db import MIGRATIONS
 from guildfm.main import create_app
 from tests.fakes import FakeSpeakers
@@ -60,6 +62,17 @@ def test_the_app_manifest_is_served_as_one(settings: Settings) -> None:
         response = client.get("/manifest.webmanifest")
         assert response.headers["content-type"] == "application/manifest+json"
         assert response.json() == {"name": "GuildFM"}
+
+
+def test_the_app_manifests_pictures_are_there_at_their_sizes() -> None:
+    # Chrome leaves out an icon or screenshot that isn't the size the manifest gives, and the
+    # screenshots are the help's, which `make screenshots` takes again.
+    public = ROOT / "web" / "public"
+    manifest = json.loads((public / "manifest.webmanifest").read_text())
+    assert manifest["screenshots"]
+    for picture in manifest["icons"] + manifest["screenshots"]:
+        with Image.open(public / picture["src"].lstrip("/")) as image:
+            assert f"{image.width}x{image.height}" == picture["sizes"], picture["src"]
 
 
 def test_media_is_served_without_signing_in(client: TestClient, settings: Settings) -> None:
