@@ -325,7 +325,13 @@ export default function Kiosk() {
         : "NOW PLAYING";
 
   return (
-    <div ref={root} className={k.kiosk} data-theme={light ? "light" : "dark"}>
+    <div
+      ref={root}
+      className={k.kiosk}
+      data-theme={light ? "light" : "dark"}
+      // A long press on a touchscreen opens the browser's menu (Save image, Inspect) otherwise.
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <div aria-hidden="true" key={changes} className={`${k.backdrop} ${changes ? k.backdropIn : ""}`}>
         {heroArt && (
           <div className={k.wash}>

@@ -90,6 +90,11 @@
   -webkit-touch-callout: none;
 }
 
+/* A cover held down would come away as a dragged image. */
+.kiosk img {
+  -webkit-user-drag: none;
+}
+
 .kiosk[data-theme="light"] {
   --k-ground: #f6f1ea;
   --k-text: #1f1714;
