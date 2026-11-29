@@ -24,6 +24,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Requests take turns on equal votes: everyone's first request plays before anyone's second.
   An album a curator queues counts as one turn.
 
+### Fixed
+
+- Deleting the newest account and then making another could sign the deleted person's browser
+  in as the new account, since the new one was given the same number. New accounts can no longer
+  be reached with an old account's sign-in, and a browser holding one is told to forget it.
+
 ## [0.1.17] - 2026-11-27
 
 ### Changed

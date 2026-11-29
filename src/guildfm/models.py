@@ -1,3 +1,4 @@
+import secrets
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
@@ -46,8 +47,10 @@ class User(Base):
     # Their photo's file name in the media folder's avatars, if they've added one.
     avatar: Mapped[str | None] = mapped_column(String(64), default=None)
     must_change_password: Mapped[bool] = mapped_column(default=False)
-    # Part of every session cookie. Bumping it signs the user out everywhere.
-    session_version: Mapped[int] = mapped_column(default=0)
+    # Part of every session cookie. Bumping it signs the user out everywhere. It starts at random:
+    # SQLite gives a deleted account's id to the next account made, and the deleted person's
+    # browser still has a cookie with that id, which mustn't fit the new account.
+    session_version: Mapped[int] = mapped_column(default=lambda: secrets.randbelow(2**31))
     # The newest version whose "What's new" they've seen. A new account starts at the version
     # it was made on, so nobody is told what's new about things they never knew otherwise.
     news_seen: Mapped[str] = mapped_column(String(20), default=__version__)

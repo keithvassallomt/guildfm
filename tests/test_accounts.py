@@ -103,6 +103,25 @@ def test_deleting_a_user(client: TestClient) -> None:
     register(client, "priya")
 
 
+def test_a_deleted_accounts_cookie_never_fits_the_next_account(client: TestClient) -> None:
+    # SQLite gives the newest account's id to the next one made after it's deleted. The deleted
+    # person's browser still has their cookie, which mustn't sign them in as whoever comes next.
+    priya = register(client, "priya")
+    old_cookies = dict(client.cookies)
+    sign_in(client, *ADMIN)
+    client.delete(f"/api/users/{priya['id']}").raise_for_status()
+    sam = register(client, "sam")
+    assert sam["id"] == priya["id"]
+
+    client.cookies.clear()
+    client.cookies.update(old_cookies)
+    response = client.get("/api/me")
+    assert response.status_code == 401
+    # The browser is told to forget the cookie, so it doesn't keep sending it.
+    forget = response.headers["set-cookie"]
+    assert forget.startswith("guildfm_session=null;") and "expires=Thu, 01 Jan 1970" in forget
+
+
 def test_renaming_someone(client: TestClient, people, openai) -> None:
     priya = register(client, "priya")
     client.post("/api/queue", json={"track_id": spotify_id("dreams")}).raise_for_status()

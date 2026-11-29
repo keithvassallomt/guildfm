@@ -39,11 +39,14 @@ def sign_out(request: Request) -> None:
 
 
 async def session_user(session: dict[str, Any], db: AsyncSession) -> User | None:
+    """The user a session belongs to. A session that no longer fits anyone (the account was
+    deleted, or signed out everywhere) is emptied, so the browser is told to drop its cookie."""
     data = session.get(SESSION_KEY)
     if not isinstance(data, dict):
         return None
     user = await db.get(User, data.get("id"))
     if user is None or user.session_version != data.get("v"):
+        session.pop(SESSION_KEY, None)
         return None
     return user
 
