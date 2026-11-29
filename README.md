@@ -98,13 +98,15 @@ To set it up, put the AWS user's key in `~guildfm/.caddy-route53.env` (`AWS_ACCE
 
 ## The kiosk's Raspberry Pi
 
-The kiosk is a Raspberry Pi 4 behind the portrait touchscreen (an iiyama PLT2236), running Raspberry Pi OS with the desktop, as `guildfm`, with passwordless sudo, at `guildfm-kiosk.local`. `deploy/setup-kiosk.sh` turns it into the kiosk: from power on it logs in to a session of its own with nothing but GuildFM, full screen in Chromium, turned to portrait with touch turned to match, and no cursor. Chromium starts again if it stops. Copy the script over and run it:
+The kiosk is a Raspberry Pi 4 behind the portrait touchscreen (an iiyama PLT2236), running Raspberry Pi OS with the desktop, as `guildfm`, with passwordless sudo, at `guildfm-kiosk.local`. `deploy/setup-kiosk.sh` turns it into the kiosk: from power on it logs in to a session of its own with nothing but GuildFM, full screen in Chromium, turned to portrait with touch turned to match, and no cursor. Chromium starts again if it stops, and so does the session itself, so the kiosk never ends up on a login screen. Copy the script and the screen helper over and run it:
 
 ```
-scp deploy/setup-kiosk.sh guildfm@guildfm-kiosk.local:
+scp deploy/setup-kiosk.sh deploy/kiosk-screen.py guildfm@guildfm-kiosk.local:
 ssh guildfm@guildfm-kiosk.local ./setup-kiosk.sh
-ssh guildfm@guildfm-kiosk.local sudo systemctl restart lightdm
+ssh guildfm@guildfm-kiosk.local sudo systemctl reboot
 ```
+
+**The screen at night.** Outside GuildFM's [playback hours](web/src/help/topics/playback-hours.md), and when Play hasn't got it playing after them, the screen is off. A tap wakes it, and it stays on until 5 minutes after the last touch (`WAKE_MINUTES` in `kiosk.conf`). The tap that wakes it doesn't reach the page, so nothing gets pressed in the dark. `deploy/kiosk-screen.py` does this, asking GuildFM's `/api/hours` every 30 seconds; until GuildFM has answered, the screen stays on, so a kiosk that can't reach it shows it. Its log: `journalctl -t guildfm-kiosk-screen` on the Pi. The office's monitor tells the Pi it's been unplugged when it goes into standby, which crashed the session, so the script also has the Pi treat the screen's HDMI port as always connected (`vc4.force_hotplug` in `/boot/firmware/cmdline.txt`).
 
 **Addresses.** The kiosk opens the first address that answers: `https://guildfm.com`, then the office machine by its address, `http://10.240.1.61`, which still works when the office's internet or Caddy is down. (`http://guildfm.local` would be no use as a fallback, since GuildFM sends pages opened by name on to guildfm.com.) It waits until one answers, and every minute it looks again, moving when another has been first twice running, so it goes back to guildfm.com once that's back. To try others, list them after the command in order, such as a laptop running `make serve` last. Each address is a site of its own to the browser, so the kiosk needs signing in on each.
 

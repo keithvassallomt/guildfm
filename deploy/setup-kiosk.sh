@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Turns a Raspberry Pi into GuildFM's kiosk. From power on it logs in to a session of its own
 # that shows only GuildFM, full screen in Chromium, turned to portrait with touch turned to
-# match. The normal desktop stays installed for when the Pi needs looking after.
+# match. Outside GuildFM's playback hours the screen is off, and a tap wakes it for a few minutes
+# (kiosk-screen.py). The normal desktop stays installed for when the Pi needs looking after.
 #
 # For Raspberry Pi OS with the desktop (trixie), logging in by itself as the user who runs this,
-# with sudo. Copy it to the Pi and run it there:
+# with sudo. Copy it to the Pi with kiosk-screen.py, and run it there:
 #
 #   ./setup-kiosk.sh [address ...]
 #
@@ -46,24 +47,45 @@ case $ROTATION in
 	*) echo "The rotation is 0, 90, 180 or 270."; exit 1 ;;
 esac
 command -v labwc-pi chromium kanshi > /dev/null || { echo "This needs Raspberry Pi OS with the desktop."; exit 1; }
+SCREEN=$(dirname "$0")/kiosk-screen.py
+[ -f "$SCREEN" ] || { echo "Copy kiosk-screen.py to the Pi too, next to this script."; exit 1; }
+command -v wlopm > /dev/null || sudo apt-get install -y wlopm # switches the screen off and on
 
 echo "== The kiosk's session, in $KIOSK"
 mkdir -p "$KIOSK/labwc"
 
-# Keeps DEBUG_PORT if it's set, such as in the middle of signing in.
-DEBUG_PORT=$(sed -n 's/^DEBUG_PORT=//p' "$KIOSK/kiosk.conf" 2> /dev/null || true)
+# Keeps DEBUG_PORT if it's set, such as in the middle of signing in, and WAKE_MINUTES if changed.
+setting() { sed -n "s/^$1=//p" "$KIOSK/kiosk.conf" 2> /dev/null || true; }
+DEBUG_PORT=$(setting DEBUG_PORT)
+WAKE_MINUTES=$(setting WAKE_MINUTES)
 cat > "$KIOSK/kiosk.conf" << EOF
 # GuildFM's addresses, in order: the kiosk opens the first that answers.
 URLS="$URLS"
+# Outside the playback hours the screen is off, and a tap keeps it on for this long after the
+# last touch.
+WAKE_MINUTES=${WAKE_MINUTES:-5}
 # A port for Chromium's remote debugging (on this Pi only, 127.0.0.1), such as 9222, to sign the
 # kiosk in from a laptop through ssh -L. Leave it empty the rest of the time.
 DEBUG_PORT=$DEBUG_PORT
 EOF
+install -m 644 "$SCREEN" "$KIOSK/screen.py"
+
+cat > "$KIOSK/session" << 'EOF'
+#!/bin/sh
+# The kiosk's session: labwc with the kiosk's settings, started again if it stops, so a crash
+# doesn't leave the screen on the login page.
+while :; do
+	/usr/bin/labwc-pi -C "$HOME/.config/guildfm-kiosk/labwc"
+	sleep 2
+done
+EOF
+chmod 755 "$KIOSK/session"
 
 cat > "$KIOSK/run-browser" << 'EOF'
 #!/bin/sh
 # Shows GuildFM full screen on the first of its addresses that answers, and opens it again if
-# Chromium stops, reading kiosk.conf each time. Started by the kiosk session.
+# Chromium stops, reading kiosk.conf each time. Started by the kiosk session, and stops with its
+# labwc, so one started again doesn't end up with two.
 PROFILE=$HOME/.local/share/guildfm-kiosk/chromium
 mkdir -p "$PROFILE"
 
@@ -76,7 +98,7 @@ first_answering() {
 	done
 }
 
-while :; do
+while kill -0 "$LABWC_PID" 2> /dev/null; do
 	. "$HOME/.config/guildfm-kiosk/kiosk.conf"
 	# Waits for GuildFM to answer, so starting before the network doesn't leave an error page.
 	url=$(first_answering)
@@ -125,9 +147,11 @@ profile kiosk {
 }
 EOF
 
+# The screen's switching is logged: journalctl -t guildfm-kiosk-screen
 cat > "$KIOSK/labwc/autostart" << EOF
 kanshi --config $KIOSK/kanshi &
 $KIOSK/run-browser &
+sh -c 'while kill -0 \$LABWC_PID 2> /dev/null; do systemd-cat -t guildfm-kiosk-screen python3 $KIOSK/screen.py; sleep 5; done' &
 EOF
 
 {
@@ -199,12 +223,28 @@ sudo tee /etc/NetworkManager/conf.d/guildfm-kiosk.conf > /dev/null << 'EOF'
 wifi.powersave = 2
 EOF
 
+echo "== The screen's HDMI port always counts as connected"
+# Monitors in standby, as the office's is outside the hours, tell the Pi they've been unplugged
+# and then plugged back in, and labwc crashed setting the screen up again. The port the screen
+# is on (bit 1 for HDMI 0, 2 for HDMI 1) is set now and from the next start.
+PORT=1
+for status in /sys/class/drm/card*-HDMI-A-2/status; do
+	[ "$(cat "$status" 2> /dev/null)" = connected ] && PORT=2
+done
+echo "$PORT" | sudo tee /sys/module/vc4/parameters/force_hotplug > /dev/null
+CMDLINE=/boot/firmware/cmdline.txt
+if grep -q "vc4.force_hotplug=" "$CMDLINE"; then
+	sudo sed -i "s/vc4\.force_hotplug=[0-9]*/vc4.force_hotplug=$PORT/" "$CMDLINE"
+else
+	sudo sed -i "1 s/\$/ vc4.force_hotplug=$PORT/" "$CMDLINE"
+fi
+
 echo "== Logging in to the kiosk session"
 sudo tee /usr/share/wayland-sessions/guildfm-kiosk.desktop > /dev/null << EOF
 [Desktop Entry]
 Name=GuildFM kiosk
 Comment=GuildFM full screen, and nothing else
-Exec=/usr/bin/labwc-pi -C $KIOSK/labwc
+Exec=$KIOSK/session
 Type=Application
 EOF
 if ! grep -q "^autologin-user=$USER$" "$LIGHTDM"; then

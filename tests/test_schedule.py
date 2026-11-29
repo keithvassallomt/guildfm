@@ -228,3 +228,23 @@ def test_times_follow_the_time_zone_setting(client: TestClient, clock) -> None:
     assert client.portal.call(client.app.state.schedule.open_now) is False
     client.patch("/api/settings", json={"timezone": "Europe/Malta"}).raise_for_status()
     assert client.portal.call(client.app.state.schedule.open_now) is True
+
+
+def test_the_hours_are_there_without_signing_in(client: TestClient, clock, evening) -> None:
+    # The kiosk's Raspberry Pi switches its screen off outside them, with nobody signed in.
+    client.cookies.clear()
+    hours = client.get("/api/hours").json()
+    assert hours["open"] is False
+    assert hours["after_hours_until"] is None
+    assert datetime.fromisoformat(hours["next_change"]) == at(14, 8, 0)
+
+    sign_in(client, *ADMIN)
+    request(client, "fm1")
+    client.post("/api/playback/play").raise_for_status()
+    client.cookies.clear()
+    assert datetime.fromisoformat(client.get("/api/hours").json()["after_hours_until"]) == at(
+        13, 23, 0
+    )
+
+    clock.now = at(14, 8, 0)
+    assert client.get("/api/hours").json()["open"] is True

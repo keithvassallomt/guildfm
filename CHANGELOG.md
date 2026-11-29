@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The kiosk's screen switches off outside the playback hours, unless Play has GuildFM playing
+  after them. A tap wakes it for 5 minutes after the last touch, without pressing anything.
+- `/api/hours` says whether GuildFM is in its playback hours, without signing in, like
+  `/api/health`. The kiosk's Raspberry Pi asks it.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

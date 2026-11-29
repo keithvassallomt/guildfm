@@ -42,6 +42,8 @@ dev = [
 line-length = 100
 target-version = "py314"
 extend-exclude = ["web", "prototype", "kiosk-hardware"]  # its CadQuery script isn't GuildFM
+# deploy/ runs on other machines: the kiosk's Raspberry Pi has Python 3.13.
+per-file-target-version = { "deploy/*.py" = "py313" }
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
