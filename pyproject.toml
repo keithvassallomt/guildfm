@@ -41,7 +41,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-extend-exclude = ["web", "prototype"]
+extend-exclude = ["web", "prototype", "kiosk-hardware"]  # its CadQuery script isn't GuildFM
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

@@ -1,0 +1,179 @@
+{
+  "name": "GuildFM front surround V3 - V2 test-fit lip clearance and hidden keyed seams",
+  "monitor": "iiyama ProLite T2236MSC-B2",
+  "printer": "Bambu Lab A1 Mini, 180x180x180 mm",
+  "material": "Black PLA Matte",
+  "orientation": "Portrait (315x520mm physical monitor)",
+  "outer_frame_mm": [
+    331,
+    536
+  ],
+  "screen_opening_mm": [
+    270.4,
+    478.9
+  ],
+  "face_thickness_mm": 4.2,
+  "overall_depth_mm": 23,
+  "test_fit_profile": "V2: 1.2mm lip relief for z=4.2..7.7mm, physically approved 2026-11-24",
+  "seam_gap_mm": 0.22,
+  "rear_pocket_mm": {
+    "width": 12.8,
+    "length": 44.0,
+    "cut_z": [
+      2.1,
+      4.4
+    ]
+  },
+  "key_mm": [
+    12.2,
+    42.8,
+    1.7
+  ],
+  "glue": "PLA-compatible adhesive on the printed joining keys only, NOT the monitor",
+  "pockets": [
+    {
+      "name": "left_y126",
+      "x": 8.2,
+      "y": 126.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "right_y126",
+      "x": 306.8,
+      "y": 126.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "left_y260",
+      "x": 8.2,
+      "y": 260.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "right_y260",
+      "x": 306.8,
+      "y": 260.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "left_y394",
+      "x": 8.2,
+      "y": 394.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "right_y394",
+      "x": 306.8,
+      "y": 394.0,
+      "orientation": "vertical"
+    },
+    {
+      "name": "top_centre",
+      "x": 157.5,
+      "y": 8.0,
+      "orientation": "horizontal"
+    },
+    {
+      "name": "bottom_centre",
+      "x": 157.5,
+      "y": 512.0,
+      "orientation": "horizontal"
+    }
+  ],
+  "files": {
+    "frame_r1_c1": {
+      "dimensions_mm": [
+        165.39,
+        133.89,
+        23.0
+      ],
+      "volume_mm3": 48828,
+      "original_volume_mm3": 51291,
+      "mesh_watertight": true
+    },
+    "frame_r1_c2": {
+      "dimensions_mm": [
+        165.39,
+        133.89,
+        23.0
+      ],
+      "volume_mm3": 50152,
+      "original_volume_mm3": 52615,
+      "mesh_watertight": true
+    },
+    "frame_r2_c1": {
+      "dimensions_mm": [
+        28.8,
+        133.78,
+        23.0
+      ],
+      "volume_mm3": 23199,
+      "original_volume_mm3": 24985,
+      "mesh_watertight": true
+    },
+    "frame_r2_c2": {
+      "dimensions_mm": [
+        31.8,
+        133.78,
+        23.0
+      ],
+      "volume_mm3": 24885,
+      "original_volume_mm3": 26670,
+      "mesh_watertight": true
+    },
+    "frame_r3_c1": {
+      "dimensions_mm": [
+        28.8,
+        133.78,
+        23.0
+      ],
+      "volume_mm3": 23199,
+      "original_volume_mm3": 24985,
+      "mesh_watertight": true
+    },
+    "frame_r3_c2": {
+      "dimensions_mm": [
+        31.8,
+        133.78,
+        23.0
+      ],
+      "volume_mm3": 24885,
+      "original_volume_mm3": 26670,
+      "mesh_watertight": true
+    },
+    "frame_r4_c1": {
+      "dimensions_mm": [
+        165.39,
+        133.89,
+        23.0
+      ],
+      "volume_mm3": 48541,
+      "original_volume_mm3": 51004,
+      "mesh_watertight": true
+    },
+    "frame_r4_c2": {
+      "dimensions_mm": [
+        165.39,
+        133.89,
+        23.0
+      ],
+      "volume_mm3": 49872,
+      "original_volume_mm3": 52335,
+      "mesh_watertight": true
+    },
+    "alignment_key_PRINT_8": {
+      "dimensions_mm": [
+        12.2,
+        42.8,
+        1.7
+      ],
+      "quantity": 8
+    }
+  },
+  "limitations": [
+    "front surround is non-load-bearing",
+    "rear retention and Pi mount not yet designed",
+    "do not obscure ventilation or glass",
+    "logo fastening to surround to be finalised"
+  ]
+}
