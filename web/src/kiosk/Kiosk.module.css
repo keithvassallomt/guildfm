@@ -165,9 +165,10 @@
   --k-toast-text: #f6f1ea;
 }
 
+/* No font or colour here: theme.css already has buttons inherit them, at a weight a button's own
+   class beats. Set here, it outweighed them all, leaving keys at 10px and the search text cream
+   on cream. */
 .kiosk button {
-  font: inherit;
-  color: inherit;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
