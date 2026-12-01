@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-01
+
 ### Added
 
 - At Christmas, a Christmas tree with twinkling lights stands in the snow at the bottom right, on
