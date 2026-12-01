@@ -965,6 +965,11 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* Room above the slots for the snow on them. */
+:global(html[data-season="christmas"]) .timeStrip {
+  padding-top: 22px;
+}
+
 .timeTrack {
   position: relative;
   height: 196px;
@@ -974,10 +979,17 @@
   position: absolute;
   top: 0;
   height: 118px;
-  padding: 10px 12px;
   border-radius: 18px;
   border: 1px solid var(--line);
   background: var(--surface);
+}
+
+/* What's in a slot, cut off at its edges in a short one. The tile itself doesn't cut anything
+   off, so the snow on it at Christmas shows. */
+.slotInner {
+  height: 100%;
+  padding: 10px 12px;
+  border-radius: 17px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

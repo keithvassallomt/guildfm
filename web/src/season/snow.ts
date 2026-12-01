@@ -24,12 +24,14 @@ const SPILL_DEGREES = 62;
 
 /** Snow lying along the top edge of a panel `width` px wide (border included) whose corners
  * have radius `radius`: lumpy along the top, and spilling part of the way round each corner,
- * thinning as it goes, so it follows the curve instead of sticking out past it. */
+ * thinning as it goes, so it follows the curve instead of sticking out past it. At any depth,
+ * even none, there's a thin layer all along, so new snow is a dusting lying on the panel. The
+ * same seed puts the lumps in the same places at every depth, so snow building up only grows. */
 export function cap(width: number, depth: number, radius: number, seed: number): Cap {
   const next = seeded(seed);
-  const edge = depth + 2;
   const r = Math.max(0, Math.min(radius, width / 2));
-  const thick = Math.max(2.5, depth * 0.55);
+  const thick = Math.max(2, depth * 0.55);
+  const edge = Math.max(depth, thick + 1) + 2;
   const steps = 12;
   const at = (cx: number, dir: number, s: number, rad: number) => {
     const angle = ((-90 + dir * SPILL_DEGREES * s) * Math.PI) / 180;
@@ -47,8 +49,9 @@ export function cap(width: number, depth: number, radius: number, seed: number):
   while (x < end - 0.5) {
     let nx = Math.min(end, x + 14 + next() * 24);
     if (end - nx < 10) nx = end;
-    const peak = Math.max(0, edge - depth * (0.8 + next() * 0.5));
-    const ny = nx === end ? edge - thick : edge - depth * (0.5 + next() * 0.3);
+    const peak = Math.max(0, edge - Math.max(thick + 1, depth * (0.8 + next() * 0.5)));
+    const rise = Math.max(thick, depth * (0.5 + next() * 0.3));
+    const ny = nx === end ? edge - thick : edge - rise;
     path += ` Q ${((x + nx) / 2).toFixed(1)} ${peak.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}`;
     x = nx;
   }

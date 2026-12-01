@@ -185,17 +185,20 @@ function TimeStrip({ lineup, now, minute }: { lineup: LineupTile; now: NowState;
                 className={`${n.slotTile} ${stretch.slot ? "" : n.slotGap} ${live ? `${n.on} ${n.glow}` : ""}`}
                 style={{ left: x(stretch.start), width: x(stretch.end) - x(stretch.start) - 10 }}
               >
-                <span className={`${n.slotTag} ${live ? n.slotTagOn : ""}`}>{tag}</span>
-                <span className={n.slotHead}>
-                  <SlotArt stretch={stretch} />
-                  <span className={n.slotText}>
-                    <span className={n.tileName}>{stretch.slot?.name ?? now.gap}</span>
-                    <span className={n.tileCaption}>{slotMeta(stretch.slot)}</span>
+                <SnowCap />
+                <div className={n.slotInner}>
+                  <span className={`${n.slotTag} ${live ? n.slotTagOn : ""}`}>{tag}</span>
+                  <span className={n.slotHead}>
+                    <SlotArt stretch={stretch} />
+                    <span className={n.slotText}>
+                      <span className={n.tileName}>{stretch.slot?.name ?? now.gap}</span>
+                      <span className={n.tileCaption}>{slotMeta(stretch.slot)}</span>
+                    </span>
                   </span>
-                </span>
-                <span className={n.slotTimes}>
-                  {clock(stretch.start)} to {clock(stretch.end)}
-                </span>
+                  <span className={n.slotTimes}>
+                    {clock(stretch.start)} to {clock(stretch.end)}
+                  </span>
+                </div>
               </div>
             );
           })}

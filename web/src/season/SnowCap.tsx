@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChristmas } from "./Season";
 import s from "./Season.module.css";
 import { cap } from "./snow";
@@ -6,38 +6,71 @@ import { cap } from "./snow";
 /** How deep the snow on a panel gets, in px, once it's settled. */
 const DEPTH = 16;
 
+/** How long the snow takes to settle, from when GuildFM opened. */
+const SETTLE_MS = 5 * 60_000;
+
 /** When GuildFM opened, by performance.now(). Snow starts settling then, so a panel on a page
  * opened later already has as much as the rest. */
 const OPENED = performance.now();
 
-type Box = { width: number; height: number; radius: number; left: number; top: number };
+const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/** How settled the snow is, from 0 to 1: a little quicker at first, slowing as it deepens (a
+ * quarter after about 40 seconds, three quarters after two and a half minutes). In hundredths,
+ * so it only changes when there's something to redraw. Settled at once for reduced motion. */
+function settled(): number {
+  if (STILL.matches) return 1;
+  const t = Math.min(1, (performance.now() - OPENED) / SETTLE_MS);
+  return Math.round((1 - (1 - t) ** 2) * 100) / 100;
+}
+
+// One clock for every panel's snow, ticking only until it's settled.
+const watching = new Set<() => void>();
+let ticking = 0;
+
+function watch(changed: () => void): () => void {
+  watching.add(changed);
+  if (!ticking && settled() < 1) {
+    ticking = window.setInterval(() => {
+      for (const tell of watching) tell();
+      if (settled() >= 1) {
+        window.clearInterval(ticking);
+        ticking = 0;
+      }
+    }, 500);
+  }
+  return () => {
+    watching.delete(changed);
+  };
+}
+
+type Box = { width: number; radius: number; left: number; top: number };
 
 function measure(panel: HTMLElement): Box {
   const css = getComputedStyle(panel);
   const width = panel.offsetWidth;
-  const height = panel.offsetHeight;
   // A percentage, as on a pill, is of the panel's size; either way it's at most half of it.
   const given = css.borderTopLeftRadius;
   const radius = given.endsWith("%") ? (parseFloat(given) / 100) * width : parseFloat(given) || 0;
   return {
     width,
-    height,
-    radius: Math.min(radius, width / 2, height / 2),
+    radius: Math.min(radius, width / 2, panel.offsetHeight / 2),
     left: parseFloat(css.borderLeftWidth) || 0,
     top: parseFloat(css.borderTopWidth) || 0,
   };
 }
 
 /** Snow settled on the top edge of the panel it's in, at Christmas: fitted to the panel's
- * width and wrapping round its rounded corners. It builds up gradually from when GuildFM opens.
- * The panel needs to be positioned, and not to clip what's outside it. `scale` makes it
- * shallower for something small, such as a button. */
+ * width and lying round its rounded corners. It starts as a dusting along the edge and builds
+ * up over the first five minutes after GuildFM opens, always resting on the panel. The panel needs
+ * to be positioned, and not to clip what's outside it. `scale` makes it shallower for something
+ * small, such as a button. */
 export function SnowCap({ scale = 1, className = "" }: { scale?: number; className?: string }) {
   const christmas = useChristmas();
   const ref = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<Box | null>(null);
   const [seed] = useState(() => Math.floor(Math.random() * 100000));
-  const [settling] = useState(() => (performance.now() - OPENED) / 1000);
+  const amount = useSyncExternalStore(watch, settled);
 
   useLayoutEffect(() => {
     const panel = ref.current?.parentElement;
@@ -54,15 +87,16 @@ export function SnowCap({ scale = 1, className = "" }: { scale?: number; classNa
         return same ? was : now;
       });
     update();
-    const watch = new ResizeObserver(update);
-    watch.observe(panel);
-    return () => watch.disconnect();
+    const resized = new ResizeObserver(update);
+    resized.observe(panel);
+    return () => resized.disconnect();
   }, [christmas]);
 
+  // The same seed every time, so the lumps stay where they are and only grow.
+  const depth = Math.round(DEPTH * scale * amount * 10) / 10;
   const snow = useMemo(
-    () =>
-      box && box.width > 0 ? cap(box.width, Math.max(4, Math.round(DEPTH * scale)), box.radius, seed) : null,
-    [box, scale, seed],
+    () => (box && box.width > 0 ? cap(box.width, depth, box.radius, seed) : null),
+    [box, depth, seed],
   );
 
   if (!christmas) return null;
@@ -74,20 +108,11 @@ export function SnowCap({ scale = 1, className = "" }: { scale?: number; classNa
       width={snow?.width ?? 0}
       height={snow?.height ?? 0}
       viewBox={snow ? `0 0 ${snow.width} ${snow.height}` : undefined}
-      style={
-        snow && box
-          ? {
-              left: -box.left,
-              top: -(snow.edge + box.top),
-              transformOrigin: `50% ${snow.edge}px`,
-              animationDelay: `${-settling}s`,
-            }
-          : undefined
-      }
+      style={snow && box ? { left: -box.left, top: -(snow.edge + box.top) } : undefined}
     >
       {snow && (
         <>
-          <path d={snow.path} className={s.capShade} transform="translate(0 2)" />
+          <path d={snow.path} className={s.capShade} transform="translate(0 1.5)" />
           <path d={snow.path} className={s.capSnow} />
         </>
       )}

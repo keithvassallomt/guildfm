@@ -7,6 +7,20 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- At Christmas, a Christmas tree with twinkling lights stands in the snow at the bottom right, on
+  a computer, and the line-up's day on Now Playing gets snow too.
+
+### Changed
+
+- The snow on the panels builds up over five minutes instead of one.
+
+### Fixed
+
+- The snow on the panels lies on them from the start and gets deeper, instead of growing in
+  mid-air and only reaching their corners at the end.
+
 ## [0.3.1] - 2026-12-01
 
 ### Added

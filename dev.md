@@ -468,11 +468,15 @@ Goal: GuildFM dresses up for Christmas every December, by itself: red and green,
 - [x] On from 1 December to 31 December each year by the device's date, back to normal on 1 January (checked again at midnight). Never on the kiosk. `?season=christmas` or `?season=off` forces it for the browser session, to preview or check
 - [x] Colours: the accent goes red (light red for text, deep red with cream text for buttons, so the accent splits into text and fill tokens), green for On air, the volume and thumbs up; the logo red; the orange glows follow the accent
 - [x] Snow falling behind the panels, and a drift along the bottom of the window
-- [x] Snow on the panels: Now Playing's panel and tiles, the Request button, the sidebar's current page and the phone's tab bar. It fits each panel's width and wraps round its rounded corners, and builds up gradually over the first minute after GuildFM opens, carrying on across pages
+- [x] Snow on the panels: Now Playing's panel and tiles, the Request button, the sidebar's current page and the phone's tab bar. It fits each panel's width and wraps round its rounded corners, and builds up gradually after GuildFM opens, carrying on across pages
 - [x] A candy-cane progress bar, still while paused
 - [x] Fairy lights across the top of the page, and a Santa hat on the sidebar's logo
 - [x] Reduced motion: no falling snow or twinkling, and the snow on the panels already settled
 - [x] Changelog, build. Built 2026-12-01 in `web/src/season/` (Season.tsx, SnowCap.tsx, snow.ts, season.css): the accent split into `--accent` (text) and `--accent-fill` (buttons with `--on-accent` text), with hooks `--logo`, `--live`, `--up`, `--volume`, `--progress-fill`; the orange glows became `color-mix` of the accent. The kiosk never renders the app's shell, so never gets it; the help's screenshots are taken on 13 October, so they stay as they are
+- [x] Deploy to office box (0.3.1, 2026-12-01)
+- [x] Keith's look at it live (2026-12-01): snow that grew by squashing it reached the corners last, so it hung in mid-air at first. It now grows deeper instead (a shared clock, five times a second for the first minute), starting as a thin layer lying on the edge and round the corners. The line-up's day (On now, Next and the rest) gets snow too: its slots cut off their contents on an inner wrapper now, not the tile
+- [x] A Christmas tree with twinkling lights, a star and snow on its branches, planted on a mound of snow in front of the drift (now solid, not see-through) towards the bottom right, behind the panels. Wider screens only: on a phone the panels would hide it
+- [x] Slower snow (Keith found a minute too short): the panels' snow and the drift build up over five minutes, a quarter after about 40 seconds and three quarters after two and a half minutes (`SETTLE_MS` in SnowCap.tsx)
 - [ ] Deploy to office box
 
 Done when: in December, GuildFM on a phone and a computer looks like the canvas's A, the snow settles on the panels over the first minute, and the kiosk looks as it always does.

@@ -112,16 +112,68 @@ function Snowfall() {
       <svg className={s.drift} viewBox="0 0 1280 60" preserveAspectRatio="none">
         <path
           d="M0 60 L0 34 C 90 22 170 40 300 30 S 520 12 660 24 S 900 40 1040 26 S 1210 16 1280 28 L1280 60 Z"
-          fill="#c9d5e3"
-          opacity="0.55"
+          fill="#b9c6d4"
         />
         <path
           d="M0 60 L0 42 C 120 30 240 48 380 38 S 620 26 760 36 S 1000 50 1140 38 S 1250 34 1280 40 L1280 60 Z"
           fill="#eef3f9"
-          opacity="0.8"
         />
       </svg>
+      <Tree />
     </div>
+  );
+}
+
+// The tree's lights, on its three tiers, each with its colour.
+const TREE_LIGHTS: [number, number, string][] = [
+  [45, 38, "#ff4d5e"],
+  [56, 45, "#ffc94d"],
+  [38, 62, "#4fd08a"],
+  [52, 58, "#fff3d6"],
+  [64, 70, "#ff4d5e"],
+  [33, 76, "#ffc94d"],
+  [27, 96, "#fff3d6"],
+  [43, 90, "#ff4d5e"],
+  [58, 98, "#4fd08a"],
+  [73, 92, "#ffc94d"],
+  [50, 76, "#8db4ff"],
+  [66, 103, "#fff3d6"],
+];
+
+/** A Christmas tree with twinkling lights and a star, snow on its branches, planted in a mound
+ * of snow in the drift. Hidden on phones, where the panels would cover it. */
+function Tree() {
+  return (
+    <svg className={s.tree} viewBox="0 0 100 135">
+      <rect x="44" y="104" width="12" height="22" rx="2" fill="#5a3a26" />
+      <path d="M50 52 L89 104 Q50 115 11 104 Z" fill="#1f6b45" />
+      <path d="M50 52 L89 104 Q70 110 50 111 Z" fill="#185736" />
+      <path d="M13 103 Q50 113 87 103 Q86 107 80 107 Q50 116 20 107 Q14 107 13 103 Z" fill="#f4f8fb" />
+      <path d="M50 30 L79 76 Q50 85 21 76 Z" fill="#257a4f" />
+      <path d="M50 30 L79 76 Q65 81 50 82 Z" fill="#1d6440" />
+      <path d="M23 75 Q50 84 77 75 Q76 79 71 79 Q50 86 29 79 Q24 79 23 75 Z" fill="#f4f8fb" />
+      <path d="M50 14 L68 48 Q50 55 32 48 Z" fill="#2f8f5b" />
+      <path d="M50 14 L68 48 Q59 52 50 53 Z" fill="#257a4f" />
+      <path d="M34 47 Q50 54 66 47 Q65 50 61 50 Q50 55 39 50 Q35 50 34 47 Z" fill="#f4f8fb" />
+      {TREE_LIGHTS.map(([x, y, colour], i) => (
+        <circle
+          key={`${x}-${y}`}
+          className={s.treeLight}
+          cx={x}
+          cy={y}
+          r="2.6"
+          style={{ fill: colour, color: colour, animationDelay: `${-((i * 0.61) % 2.6)}s` }}
+        />
+      ))}
+      <path
+        className={s.star}
+        d="M50 2 L52.6 8.4 L59.5 8.9 L54.2 13.3 L55.9 20 L50 16.3 L44.1 20 L45.8 13.3 L40.5 8.9 L47.4 8.4 Z"
+        fill="#ffc94d"
+      />
+      {/* The mound it's planted in, the drift's own white, with a shadow where the trunk goes in. */}
+      <path d="M0 135 Q4 122 22 121 Q36 116 50 119 Q64 116 78 121 Q96 122 100 135 Z" fill="#eef3f9" />
+      <ellipse cx="50" cy="119.6" rx="8" ry="1.8" fill="#b9c6d4" opacity="0.8" />
+    </svg>
   );
 }
 

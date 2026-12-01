@@ -73,7 +73,8 @@
   }
 }
 
-/* A drift building up along the bottom of the window, above the phone's tab bar. */
+/* A drift building up along the bottom of the window, above the phone's tab bar, over the same
+   five minutes as the snow on the panels (SnowCap.tsx). */
 .drift {
   position: absolute;
   left: 0;
@@ -81,16 +82,15 @@
   width: 100%;
   height: 52px;
   transform-origin: 50% 100%;
-  animation: settle 60s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation: settle 300s cubic-bezier(0.5, 1, 0.89, 1) both;
 }
 
-/* Snow settled on a panel (SnowCap.tsx), and the drift: both build up over the first minute. */
+/* Snow settled on a panel (SnowCap.tsx), which grows deeper by itself. */
 .cap {
   position: absolute;
   pointer-events: none;
   overflow: visible;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
-  animation: settle 60s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
 .capShade {
@@ -110,6 +110,21 @@
     transform: scaleY(1);
     opacity: 1;
   }
+}
+
+/* A Christmas tree planted in the drift, towards the bottom right, on wider screens: on a phone
+   the panels would hide it. In front of the drift, on a mound of its own snow. */
+.tree {
+  display: none;
+}
+
+.star {
+  filter: drop-shadow(0 0 5px rgba(255, 201, 77, 0.9));
+}
+
+.treeLight {
+  animation: twinkle 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 2.5px currentColor);
 }
 
 /* Fairy lights across the top of the page. */
@@ -176,6 +191,15 @@
     height: 52px;
   }
 
+  .tree {
+    display: block;
+    position: absolute;
+    right: clamp(24px, 7vw, 140px);
+    bottom: 0;
+    width: 100px;
+    height: 135px;
+  }
+
   .bulb {
     width: 8px;
     height: 12px;
@@ -192,9 +216,9 @@
     display: none;
   }
 
-  .cap,
   .drift,
-  .bulb {
+  .bulb,
+  .treeLight {
     animation: none;
   }
 }
