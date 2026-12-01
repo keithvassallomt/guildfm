@@ -36,7 +36,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 24: Request from Now Playing
 - [x] Stage 25: Other ways in
 - [ ] Stage 26: Kiosk
-- [ ] Stage 27: Stand-ins
+- [x] Stage 27: Stand-ins
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -458,6 +458,6 @@ Goal: when the ElevenLabs account runs out of credits, the DJs with ElevenLabs v
 - [x] The stand-in covers when the account has fewer than 500 credits left (about a line), without trying ElevenLabs, and when ElevenLabs fails a line, which is then written again for the stand-in. The usual DJ is back once there are credits again
 - [x] The excuse: one of a dozen, the same for a DJ all month so the story holds together; the stand-in says it the first time and now and then after
 - [x] Tests, the help (DJs topic) and the changelog
-- [ ] Deploy to office box, then set Debbie and Gemma to Bev
+- [x] Deploy to office box, then set Debbie and Gemma to Bev (0.3.0, 2026-12-01; set straight in prod's djs table)
 
 Done when: with the account out of credits, Guildbert's, Terry's and Malik's stations have Clive, and Debbie's and Gemma's have Bev, each saying who they're covering for and why.
