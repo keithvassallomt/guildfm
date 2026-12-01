@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 import type { Permission } from "../api";
 import { useAuth } from "../auth/AuthProvider";
 import { useVersion } from "../live/useVersion";
+import { SnowCap } from "../season/SnowCap";
 import { Icon, type IconName } from "./Icon";
 import { Logo } from "./Logo";
 import styles from "./Navigation.module.css";
@@ -52,8 +53,10 @@ export function Navigation() {
 
   return (
     <nav aria-label="Main" className={styles.nav}>
+      {/* At Christmas, snow along the top of the phone's tab bar. */}
+      {!wide && <SnowCap scale={0.9} />}
       <div className={styles.brand}>
-        <Logo />
+        <Logo festive />
       </div>
       <div className={styles.links}>
         {tabs.filter(allowed).map((tab) => {
@@ -68,14 +71,20 @@ export function Navigation() {
                   `${styles.link} ${isActive ? styles.active : ""} ${tab.wideOnly ? styles.wideOnly : ""}`
                 }
               >
-                <Icon name={tab.icon} />
-                {tab.short ? (
+                {({ isActive }) => (
                   <>
-                    <span className={styles.long}>{tab.label}</span>
-                    <span className={styles.short}>{tab.short}</span>
+                    {/* At Christmas, snow on the sidebar's current page. */}
+                    {wide && isActive && <SnowCap scale={0.7} />}
+                    <Icon name={tab.icon} />
+                    {tab.short ? (
+                      <>
+                        <span className={styles.long}>{tab.label}</span>
+                        <span className={styles.short}>{tab.short}</span>
+                      </>
+                    ) : (
+                      tab.label
+                    )}
                   </>
-                ) : (
-                  tab.label
                 )}
               </NavLink>
               {wide &&

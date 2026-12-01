@@ -4,8 +4,14 @@
 }
 
 .main {
+  position: relative;
   min-width: 0;
   padding-bottom: var(--fab-space, 0px);
+}
+
+/* Room at the top for the fairy lights (season/Season.tsx). */
+:global(html[data-season="christmas"]) .main {
+  padding-top: 22px;
 }
 
 @media (min-width: 768px) {
@@ -14,6 +20,10 @@
     grid-template-columns: 248px minmax(0, 1fr);
     align-items: start;
     padding-bottom: 0;
+  }
+
+  :global(html[data-season="christmas"]) .main {
+    padding-top: 28px;
   }
 }
 

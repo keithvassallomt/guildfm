@@ -2,7 +2,7 @@
   padding: 10px 10px 10px 14px;
   border-radius: var(--radius);
   background: var(--accent-tint);
-  border: 1px solid rgba(255, 138, 61, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   color: var(--accent);
   display: flex;
   align-items: center;
@@ -67,7 +67,7 @@
 }
 
 .best {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -100,7 +100,7 @@
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   font-size: 12px;
   font-weight: 700;
@@ -121,7 +121,7 @@
 }
 
 .play:hover:not(:disabled) {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 

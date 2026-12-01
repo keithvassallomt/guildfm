@@ -29,14 +29,14 @@
 
 .strong .value {
   font-size: 14px;
-  color: var(--accent);
+  color: var(--volume-text, var(--accent));
 }
 
 .range {
   width: 100%;
   height: 32px;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--volume, var(--accent));
   cursor: pointer;
 }
 

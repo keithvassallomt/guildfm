@@ -303,7 +303,7 @@ legend.label {
 }
 
 .kind[aria-checked="true"] .kindIcon {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -543,7 +543,8 @@ legend.label {
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  color: var(--on-accent);
+  /* Dark on the DJ's own light colour (kinds.ts), whatever the accent. */
+  color: #1a0e05;
   display: grid;
   place-items: center;
   font-family: var(--font-display);
@@ -565,7 +566,7 @@ legend.label {
   height: 22px;
   border-radius: 50%;
   border: 2px solid var(--bg);
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   display: grid;
   place-items: center;

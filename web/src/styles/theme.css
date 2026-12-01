@@ -19,6 +19,9 @@
   --accent: #ff8a3d;
   --accent-hover: #ffb07a;
   --on-accent: #1a0e05;
+  /* A button's background, with --on-accent text: the accent itself, except at Christmas. */
+  --accent-fill: var(--accent);
+  --accent-fill-hover: var(--accent-hover);
   --accent-soft: rgba(255, 138, 61, 0.18);
   --accent-tint: rgba(255, 138, 61, 0.12);
   --accent-line: rgba(255, 138, 61, 0.75); /* the border round whatever's on air */

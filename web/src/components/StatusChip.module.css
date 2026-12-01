@@ -19,7 +19,7 @@
 }
 
 .live {
-  background: var(--accent);
+  background: var(--live, var(--accent));
 }
 
 .idle {

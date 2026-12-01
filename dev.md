@@ -37,6 +37,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 25: Other ways in
 - [ ] Stage 26: Kiosk
 - [x] Stage 27: Stand-ins
+- [ ] Stage 28: Christmas
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -461,3 +462,17 @@ Goal: when the ElevenLabs account runs out of credits, the DJs with ElevenLabs v
 - [x] Deploy to office box, then set Debbie and Gemma to Bev (0.3.0, 2026-12-01; set straight in prod's djs table)
 
 Done when: with the account out of credits, Guildbert's, Terry's and Malik's stations have Clive, and Debbie's and Gemma's have Bev, each saying who they're covering for and why.
+
+## Stage 28: Christmas
+Goal: GuildFM dresses up for Christmas every December, by itself: red and green, snow falling behind the panels and settling on them, fairy lights and a Santa hat. Asked for by Keith on 2026-12-01; he picked A (Frosted Night Dial) on the [Christmas canvas](https://claude.ai/artifact/BeYaufnqHVYSfZcMaepUpb), with B's fairy lights and Santa hat, heavy snowfall and deep snow.
+- [x] On from 1 December to 31 December each year by the device's date, back to normal on 1 January (checked again at midnight). Never on the kiosk. `?season=christmas` or `?season=off` forces it for the browser session, to preview or check
+- [x] Colours: the accent goes red (light red for text, deep red with cream text for buttons, so the accent splits into text and fill tokens), green for On air, the volume and thumbs up; the logo red; the orange glows follow the accent
+- [x] Snow falling behind the panels, and a drift along the bottom of the window
+- [x] Snow on the panels: Now Playing's panel and tiles, the Request button, the sidebar's current page and the phone's tab bar. It fits each panel's width and wraps round its rounded corners, and builds up gradually over the first minute after GuildFM opens, carrying on across pages
+- [x] A candy-cane progress bar, still while paused
+- [x] Fairy lights across the top of the page, and a Santa hat on the sidebar's logo
+- [x] Reduced motion: no falling snow or twinkling, and the snow on the panels already settled
+- [x] Changelog, build. Built 2026-12-01 in `web/src/season/` (Season.tsx, SnowCap.tsx, snow.ts, season.css): the accent split into `--accent` (text) and `--accent-fill` (buttons with `--on-accent` text), with hooks `--logo`, `--live`, `--up`, `--volume`, `--progress-fill`; the orange glows became `color-mix` of the accent. The kiosk never renders the app's shell, so never gets it; the help's screenshots are taken on 13 October, so they stay as they are
+- [ ] Deploy to office box
+
+Done when: in December, GuildFM on a phone and a computer looks like the canvas's A, the snow settles on the panels over the first minute, and the kiosk looks as it always does.

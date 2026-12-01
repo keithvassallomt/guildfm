@@ -1,0 +1,41 @@
+/* Christmas colours, while Season.tsx has `data-season="christmas"` on the page: the accent goes
+   red (a light red for text and outlines, a deep red with cream text for buttons), and green
+   takes over where something is live or good: On air, the volume, thumbs up. */
+:root[data-season="christmas"] {
+  --accent: #ff7a6e;
+  --accent-hover: #ffa399;
+  --accent-fill: #c62e2e;
+  --accent-fill-hover: #b02626;
+  --on-accent: #fff6ee;
+  --accent-soft: rgba(229, 72, 77, 0.18);
+  --accent-tint: rgba(229, 72, 77, 0.12);
+  --accent-line: rgba(229, 72, 77, 0.75);
+  --logo: #e5484d;
+  --live: #4cd07d;
+  --up: #6bcb8f;
+  --up-soft: rgba(107, 203, 143, 0.16);
+  --volume: #3fa66b;
+  --volume-text: #6bcb8f;
+  /* A candy cane, its stripes moving along while the song plays (Progress.tsx). */
+  --progress-fill: repeating-linear-gradient(-45deg, #e5484d 0 5px, #fff1e8 5px 10px);
+  --progress-motion: guildfm-candy 1.4s linear infinite;
+}
+
+/* The body's own background would hide the snow falling behind the panels. The page's colour
+   still shows, from the html element. */
+:root[data-season="christmas"] body {
+  background: transparent;
+}
+
+/* One stripe's width along the bar, so the loop doesn't jump. */
+@keyframes guildfm-candy {
+  to {
+    background-position: 14.142px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-season="christmas"] {
+    --progress-motion: none;
+  }
+}

@@ -14,6 +14,7 @@ import { Icon } from "../components/Icon";
 import { StationCover } from "../components/StationCover";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { ago } from "../live/status";
+import { SnowCap } from "../season/SnowCap";
 import { inLineupCaption, LineupBand, LineupTab } from "./NowLineups";
 import n from "./NowPlaying.module.css";
 
@@ -150,10 +151,14 @@ function Pickable({
 }) {
   return onPick ? (
     <button type="button" className={`${className} ${n.pickable}`} onClick={onPick}>
+      <SnowCap />
       {children}
     </button>
   ) : (
-    <div className={className}>{children}</div>
+    <div className={className}>
+      <SnowCap />
+      {children}
+    </div>
   );
 }
 
@@ -209,6 +214,7 @@ function Requester({ entry }: { entry: QueueEntry }) {
 function RequestTile({ entry, caption, onAir }: { entry: QueueEntry; caption: ReactNode; onAir?: boolean }) {
   return (
     <div className={`${n.tile} ${onAir ? `${n.on} ${n.glow}` : ""}`}>
+      <SnowCap />
       <Cover url={entry.track.art_url} />
       <span className={n.tileText}>
         <span className={n.tileName}>{entry.track.title}</span>

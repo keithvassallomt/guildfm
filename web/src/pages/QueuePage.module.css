@@ -45,6 +45,7 @@
 }
 
 .card {
+  position: relative;
   padding: 16px;
   border-radius: var(--radius-lg);
   background: var(--surface);

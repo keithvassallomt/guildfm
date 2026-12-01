@@ -15,6 +15,7 @@ import { ago, chipLabel, ownClip, statusTones } from "../live/status";
 import { usePlayback } from "../live/usePlayback";
 import { useQueue } from "../live/useQueue";
 import { RequestDialog } from "../search/RequestDialog";
+import { SnowCap } from "../season/SnowCap";
 import styles from "./Page.module.css";
 import q from "./QueuePage.module.css";
 import { type Act, Requests, Upcoming } from "./QueueRequests";
@@ -147,6 +148,7 @@ function NowPlaying({ playback, receivedAt, entry, act }: NowProps) {
   if (!track) {
     return (
       <section className={q.card} aria-label="Now playing">
+        <SnowCap />
         <p className={styles.muted}>Nothing playing right now.</p>
       </section>
     );
@@ -161,6 +163,7 @@ function NowPlaying({ playback, receivedAt, entry, act }: NowProps) {
 
   return (
     <section className={q.card} aria-label="Now playing">
+      <SnowCap />
       <div className={q.nowTop}>
         {ownClip(playback) ? (
           <LogoCover className={`${q.art} ${q.artLarge}`} />

@@ -7,6 +7,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Every December GuildFM dresses up for Christmas, by itself, until 1 January: red and green,
+  snow falling behind the panels and slowly settling on them, fairy lights across the top, a
+  candy-cane progress bar and a Santa hat on the logo. The kiosk stays as it is.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

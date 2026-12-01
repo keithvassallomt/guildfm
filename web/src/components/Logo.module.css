@@ -2,5 +2,5 @@
   display: block;
   width: 120px;
   height: auto;
-  color: var(--accent);
+  color: var(--logo, var(--accent));
 }

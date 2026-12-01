@@ -25,6 +25,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { StatusPage } from "./pages/StatusPage";
 import { UsersPage } from "./pages/UsersPage";
 import { WelcomePage } from "./pages/WelcomePage";
+import { FairyLights, Season } from "./season/Season";
 import { NewStation } from "./station/NewStation";
 import { StationPage } from "./station/StationPage";
 
@@ -35,18 +36,22 @@ function Shell() {
   const quick = can("control_playback") && pathname !== "/";
 
   return (
-    <div
-      className={styles.app}
-      style={quick ? ({ "--fab-space": "80px" } as CSSProperties) : undefined}
-    >
-      <Navigation />
-      <main className={styles.main}>
-        {can("control_playback") && <MonitorBar />}
-        <Outlet />
-      </main>
-      {quick && <QuickControls />}
-      <WhatsNew />
-    </div>
+    // December dresses the app for Christmas; the kiosk never gets here, so it never does.
+    <Season>
+      <div
+        className={styles.app}
+        style={quick ? ({ "--fab-space": "80px" } as CSSProperties) : undefined}
+      >
+        <Navigation />
+        <main className={styles.main}>
+          <FairyLights />
+          {can("control_playback") && <MonitorBar />}
+          <Outlet />
+        </main>
+        {quick && <QuickControls />}
+        <WhatsNew />
+      </div>
+    </Season>
   );
 }
 

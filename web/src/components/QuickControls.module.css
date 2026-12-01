@@ -7,7 +7,7 @@
   height: 56px;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   cursor: pointer;
@@ -17,7 +17,7 @@
 }
 
 .fab:hover {
-  background: var(--accent-hover);
+  background: var(--accent-fill-hover);
 }
 
 /* A light ring on the button while GuildFM is on air. */
@@ -97,7 +97,7 @@
 .primary,
 .primary:hover:not(:disabled) {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 

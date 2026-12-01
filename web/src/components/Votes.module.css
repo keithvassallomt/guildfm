@@ -23,8 +23,8 @@
 }
 
 .vote.up {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--up-soft, var(--accent-soft));
+  color: var(--up, var(--accent));
 }
 
 .vote.down {
@@ -40,7 +40,7 @@
 }
 
 .score.up {
-  color: var(--accent);
+  color: var(--up, var(--accent));
 }
 
 .score.down {

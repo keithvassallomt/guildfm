@@ -25,7 +25,7 @@
 
 .aiAll {
   color: var(--accent);
-  border-color: rgba(255, 138, 61, 0.45);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .aiAll:hover {
@@ -62,7 +62,7 @@
 }
 
 .writing {
-  border-color: rgba(255, 138, 61, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .cardHead {
@@ -91,7 +91,7 @@
   margin-left: auto;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 138, 61, 0.45);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--accent-tint);
   color: var(--accent);
   font-size: 14px;
@@ -297,7 +297,7 @@
 }
 
 .keptChip {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -308,7 +308,7 @@
 
 .kept {
   border-color: var(--accent-line);
-  background: rgba(255, 138, 61, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .down {

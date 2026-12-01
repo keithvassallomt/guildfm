@@ -46,10 +46,10 @@
 @keyframes glow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 138, 61, 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
   }
   50% {
-    box-shadow: 0 0 30px 0 rgba(255, 138, 61, 0.28);
+    box-shadow: 0 0 30px 0 color-mix(in srgb, var(--accent) 28%, transparent);
   }
 }
 
@@ -63,7 +63,7 @@
   margin-left: -1.5px;
   border-radius: 2px;
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(255, 138, 61, 0.8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 80%, transparent);
   animation: needle 1.6s ease-in-out infinite;
 }
 
@@ -110,6 +110,7 @@
 
 /* Desktops: the request button, top right where it's always in view. */
 .requestTop {
+  position: relative;
   margin-right: 10px;
 }
 
@@ -175,6 +176,7 @@
 /* Now playing: a card on phones, a deck with big art on wide screens */
 
 .now {
+  position: relative;
   padding: 16px;
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -319,7 +321,7 @@
   width: 68px;
   height: 68px;
   border: 0;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -480,7 +482,7 @@
 .pill {
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
   font-size: 12px;
   font-weight: 700;
@@ -502,6 +504,11 @@
   background-repeat: repeat-x;
   background-position: 0 calc(100% - 8px);
   background-attachment: local;
+}
+
+/* Room above the tiles for the snow on them, which the strip would otherwise cut off. */
+:global(html[data-season="christmas"]) .strip {
+  padding-top: 22px;
 }
 
 .tile {
@@ -1067,7 +1074,7 @@
   margin-left: -1.5px;
   border-radius: 2px;
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(255, 138, 61, 0.8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 80%, transparent);
   animation: needle 1.6s ease-in-out infinite;
 }
 
@@ -1193,7 +1200,7 @@
   margin-left: -1.5px;
   border-radius: 2px;
   background: var(--accent);
-  box-shadow: 0 0 10px rgba(255, 138, 61, 0.8);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 80%, transparent);
   animation: needle 1.6s ease-in-out infinite;
 }
 

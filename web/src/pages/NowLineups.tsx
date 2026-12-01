@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { LineupCover } from "../components/LineupCover";
 import { clock, type Stretch, stretches, summary } from "../lineups/time";
 import { ago } from "../live/status";
+import { SnowCap } from "../season/SnowCap";
 import n from "./NowPlaying.module.css";
 
 const PX = 3.4; // the desktop strip's pixels a minute
@@ -140,6 +141,7 @@ export function LineupBand({ now, canSwitch, pickLineup }: Props) {
 function LineupTileButton({ lineup, onPick }: { lineup: LineupTile; onPick?: () => void }) {
   const content = (
     <>
+      <SnowCap />
       <LineupCover url={lineup.art_url} className={n.cover} />
       <span className={n.tileText}>
         <span className={n.tileName}>{lineup.name}</span>

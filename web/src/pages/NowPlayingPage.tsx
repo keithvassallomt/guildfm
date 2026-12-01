@@ -34,6 +34,7 @@ import { useNow } from "../live/useNow";
 import { usePlayback } from "../live/usePlayback";
 import { useQueue } from "../live/useQueue";
 import { RequestDialog } from "../search/RequestDialog";
+import { SnowCap } from "../season/SnowCap";
 import n from "./NowPlaying.module.css";
 import { Bands, OnAirBars, type Sources, SourceTabs } from "./NowSources";
 import styles from "./Page.module.css";
@@ -176,6 +177,7 @@ export function NowPlayingPage() {
         <div className={n.headerEnd}>
           {wide && sources.request && (
             <Button className={`${n.requestTop} ${n.nudge}`} onClick={sources.request}>
+              <SnowCap scale={0.6} />
               <Icon name="plus" size={18} strokeWidth={2.6} />
               Request a song
             </Button>
@@ -277,6 +279,7 @@ function NowCard({
 
   return (
     <section aria-label="Now playing" className={`${n.now} ${deck ? n.deck : ""}`}>
+      <SnowCap />
       {track ? (
         <>
           <div className={n.nowTop}>

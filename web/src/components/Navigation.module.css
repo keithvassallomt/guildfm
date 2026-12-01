@@ -21,6 +21,7 @@
 }
 
 .link {
+  position: relative;
   min-width: 60px;
   min-height: 52px;
   display: flex;

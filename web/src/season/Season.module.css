@@ -1,0 +1,200 @@
+/* Snow falling behind everything. At Christmas the body goes see-through (season.css), so this
+   shows over the page's colour and under every panel. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fall {
+  position: absolute;
+  top: 0;
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes fall {
+  from {
+    transform: translate3d(0, -30px, 0);
+  }
+  to {
+    transform: translate3d(0, calc(100vh + 30px), 0);
+  }
+}
+
+.flake {
+  display: block;
+  border-radius: 50%;
+  background: #fff;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.s1 {
+  animation-name: sway1;
+}
+
+.s2 {
+  animation-name: sway2;
+}
+
+.s3 {
+  animation-name: sway3;
+}
+
+@keyframes sway1 {
+  from {
+    transform: translateX(-5px);
+  }
+  to {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes sway2 {
+  from {
+    transform: translateX(-11px);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+
+@keyframes sway3 {
+  from {
+    transform: translateX(7px);
+  }
+  to {
+    transform: translateX(-14px);
+  }
+}
+
+/* A drift building up along the bottom of the window, above the phone's tab bar. */
+.drift {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
+  width: 100%;
+  height: 52px;
+  transform-origin: 50% 100%;
+  animation: settle 60s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* Snow settled on a panel (SnowCap.tsx), and the drift: both build up over the first minute. */
+.cap {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  animation: settle 60s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.capShade {
+  fill: #b8c6d8;
+}
+
+.capSnow {
+  fill: #f7fafc;
+}
+
+@keyframes settle {
+  from {
+    transform: scaleY(0.04);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* Fairy lights across the top of the page. */
+.lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wire {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.wire path {
+  fill: none;
+  stroke: #3e5a45;
+  stroke-width: 2;
+}
+
+.bulb {
+  position: absolute;
+  width: 7px;
+  height: 10px;
+  margin: 1px 0 0 -3.5px;
+  border-radius: 45% 45% 50% 50% / 35% 35% 65% 65%;
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+
+/* The bulb's cap, where it clips onto the wire. */
+.bulb::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: -3px;
+  width: 5px;
+  height: 4px;
+  border-radius: 1px;
+  background: #3e5a45;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (min-width: 768px) {
+  .drift {
+    bottom: 0;
+    height: 68px;
+  }
+
+  .lights {
+    height: 52px;
+  }
+
+  .bulb {
+    width: 8px;
+    height: 12px;
+    margin-left: -4px;
+  }
+
+  .bulb::before {
+    left: 1.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fall {
+    display: none;
+  }
+
+  .cap,
+  .drift,
+  .bulb {
+    animation: none;
+  }
+}
