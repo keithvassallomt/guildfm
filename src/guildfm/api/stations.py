@@ -32,6 +32,7 @@ from guildfm.models import (
     Jingle,
     Play,
     SourceState,
+    StandIn,
     Station,
     StationKind,
     TalkUnit,
@@ -89,6 +90,8 @@ class DJIn(BaseModel):
     name: DJName
     personality: Personality = ""
     voice: Voice = "marin"
+    # Who covers while ElevenLabs is out (standins.py); None leaves it as it was.
+    stand_in: StandIn | None = None
     pet_peeves: Hook = ""
     soft_spots: Hook = ""
     obsession: Obsession = ""
@@ -100,6 +103,7 @@ class StationDJOut(BaseModel):
     name: str
     personality: str
     voice: str
+    stand_in: StandIn
     pet_peeves: str
     soft_spots: str
     obsession: str
@@ -272,6 +276,7 @@ def dj_out(dj: DJProfile, zone: ZoneInfo, now: float) -> StationDJOut:
         name=dj.name,
         personality=dj.personality,
         voice=dj.voice,
+        stand_in=dj.stand_in,
         pet_peeves=dj.pet_peeves,
         soft_spots=dj.soft_spots,
         obsession=dj.obsession,
@@ -368,6 +373,8 @@ async def _host(db: AsyncSession, dj: DJIn, hooks: bool) -> DJProfile:
         host = DJProfile(created_at=time.time())
         db.add(host)
     host.name, host.personality, host.voice = dj.name, dj.personality, dj.voice
+    if dj.stand_in is not None:
+        host.stand_in = dj.stand_in
     if hooks:
         given = hooks_of(dj)
         host.hooks_at, host.old_hooks = changed_hooks(host, given, time.time())

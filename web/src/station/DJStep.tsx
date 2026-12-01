@@ -122,6 +122,7 @@ export function DJStep({ draft, place, change, voices, known, stationId, onError
       name: "",
       personality: "",
       voice: talk ? (free ?? "") : "marin",
+      stand_in: "male",
       pet_peeves: "",
       soft_spots: "",
       obsession: "",

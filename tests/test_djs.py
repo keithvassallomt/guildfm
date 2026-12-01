@@ -449,3 +449,23 @@ def test_a_talk_show_djs_hooks_are_freshened_unless_turned_off(client: TestClien
 async def _old_hooks(sessionmaker, name: str) -> list[str]:
     async with sessionmaker() as db:
         return (await db.scalar(select(DJProfile).where(DJProfile.name == name))).old_hooks
+
+
+def test_who_stands_in_for_a_dj(client: TestClient) -> None:
+    sign_in(client, *ADMIN)
+    station = make_station(client, "Lunchtime", **GUILDBERT)
+    (guildbert,) = djs(client)
+    assert guildbert["stand_in"] == "male"  # until someone says otherwise
+
+    debbie = {"name": "Debbie", "voice": "elevenlabs:guildbert01", "stand_in": "female"}
+    edit(client, station, djs=[debbie]).raise_for_status()
+    found = {dj["name"]: dj["stand_in"] for dj in djs(client)}
+    assert found == {"Debbie": "female", "Guildbert": "male"}
+    shown = client.get(f"/api/stations/{station['id']}").json()["djs"]
+    assert shown[0]["stand_in"] == "female"
+
+    # The one-DJ form doesn't say, so it leaves it as it was.
+    debbie_id = next(dj["id"] for dj in djs(client) if dj["name"] == "Debbie")
+    one = {"dj": True, "dj_id": debbie_id, "dj_name": "Debbie", "voice": "marin"}
+    edit(client, station, **one).raise_for_status()
+    assert next(dj for dj in djs(client) if dj["name"] == "Debbie")["stand_in"] == "female"

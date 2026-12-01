@@ -9,6 +9,9 @@ The AI writes the line, which plays between the songs from the Sonos queue, so e
 it in step. It never goes over music: Sonos plays a clip over the music one room at a time, with
 no way to start the rooms together, so they echo. Lines go through the announcer, so
 announcements always go first.
+
+While ElevenLabs is out of credits, or fails, a stand-in covers for a DJ with an ElevenLabs
+voice, in an OpenAI one (standins.py).
 """
 
 import asyncio
@@ -36,19 +39,24 @@ from guildfm.models import (
     Play,
     QueueEntry,
     Role,
+    StandIn,
     TalkUnit,
     Track,
 )
 from guildfm.playlists import current_source
 from guildfm.prefs import get_pref
 from guildfm.queue import in_state, tallies
-from guildfm.speech import SpeechClient, SpeechError, is_eleven
+from guildfm.speech import Clip, SpeechClient, SpeechError, is_eleven
+from guildfm.standins import STAND_INS, covering, excuse
 from guildfm.talk import talks
 
 log = logging.getLogger(__name__)
 
 RECENT_LINES = 3  # what the DJ said lately, so it doesn't repeat itself
 HISTORY_DAYS = 7  # how far back the DJ looks at what's played and who asked for it
+# Credits left in the ElevenLabs account below which a stand-in covers without trying it: about
+# a line's worth.
+STAND_IN_BELOW = 500
 
 INSTRUCTIONS = (
     "You are {dj}, the DJ on {station}, a radio station playing over the speakers in an office "
@@ -233,6 +241,7 @@ class Persona:
     personality: str
     style: DJStyle
     tags: bool = False  # its voice understands audio tags such as [laughs]
+    covering: str = ""  # for a stand-in: who they're filling in for, and why
 
     @classmethod
     def of(cls, station) -> Persona:
@@ -286,6 +295,8 @@ async def write_line(
         speech=TAGGED if persona.tags else PLAIN,
         style=STYLES[persona.style],
     )
+    if persona.covering:
+        instructions += " " + persona.covering
     line = await ai.json(instructions, "\n\n".join(parts), "dj_line", LINE)
     return line["script"].strip()
 
@@ -293,6 +304,20 @@ async def write_line(
 def due(songs: int, minutes: float, every: int, unit: TalkUnit) -> bool:
     """Whether it's time to talk, `songs` songs or `minutes` minutes after it last did."""
     return songs >= every if unit == TalkUnit.TRACKS else minutes >= every
+
+
+def stand_in_for(persona: Persona, who: StandIn, when: datetime) -> tuple[Persona, str]:
+    """The stand-in covering for `persona`'s DJ, `who` as the DJ chose, and their voice."""
+    sub = STAND_INS[who]
+    why = excuse(persona.dj, when)
+    cover = Persona(
+        sub.name,
+        persona.station,
+        sub.personality,
+        persona.style,
+        covering=covering(persona.dj, persona.station, why),
+    )
+    return cover, sub.voice
 
 
 def voice_instructions(dj: str, personality: str) -> str:
@@ -388,6 +413,7 @@ class DJ:
             zone = ZoneInfo(await get_pref(db, "timezone"))
             location = await get_pref(db, "weather_location")
             persona, voice = Persona.of(station), station.voice
+            stand_in = station.host.stand_in
             every, unit, aware = station.talk_every, station.talk_unit, station.global_awareness
             announcing, station_id = station.announce_requests, station.id
             memory = source.dj_memory or {}
@@ -431,14 +457,31 @@ class DJ:
         if note and not requester:
             up_next += f" Why it was picked: {note}"
         said = memory.get("said", [])
-        script = await write_line(
-            self._ai, persona, context, before, up_next, remarks, said, aware=aware, votes=voted
-        )
-        if not script:
+
+        async def voiced(persona: Persona, voice: str) -> tuple[str, Clip | None]:
+            script = await write_line(
+                self._ai, persona, context, before, up_next, remarks, said, aware=aware, votes=voted
+            )
+            if not script:
+                return script, None
+            instructions = voice_instructions(persona.dj, persona.personality)
+            return script, await self._speech.say(script, voice, instructions)
+
+        if is_eleven(voice) and await self._eleven_out():
+            persona, voice = stand_in_for(persona, stand_in, now)
+        try:
+            script, clip = await voiced(persona, voice)
+        except SpeechError as error:
+            if not is_eleven(voice):
+                raise
+            # Written for the usual DJ, so it's written again, for the stand-in.
+            log.warning(
+                "ElevenLabs couldn't read out %s's line, so a stand-in did: %s", persona.dj, error
+            )
+            persona, voice = stand_in_for(persona, stand_in, now)
+            script, clip = await voiced(persona, voice)
+        if clip is None:
             return None
-        clip = await self._speech.say(
-            script, voice, voice_instructions(persona.dj, persona.personality)
-        )
 
         await self._remember(
             station_id,
@@ -453,6 +496,12 @@ class DJ:
         )
         self._announcer.say(spoken)
         return spoken
+
+    async def _eleven_out(self) -> bool:
+        """Whether the ElevenLabs account is as good as out of credits, so a stand-in covers
+        without trying it. False when it won't say: a stand-in still covers if it fails."""
+        credits = await self._speech.eleven_credits()
+        return credits is not None and credits.limit - credits.used < STAND_IN_BELOW
 
     async def _remember(self, station_id: int, memory: dict[str, Any]) -> None:
         """Keep what the DJ knows on the source, so a restart doesn't lose it. Let go if the

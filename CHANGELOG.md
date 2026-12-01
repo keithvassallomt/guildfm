@@ -7,6 +7,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- When ElevenLabs runs out of credits, or fails, a stand-in covers for a DJ with an ElevenLabs
+  voice: Clive or Bev, in an OpenAI voice, who says they're filling in and why the usual DJ is
+  away. A DJ's details say which of them stands in.
+
 ### Changed
 
 - The kiosk shows GuildFM's logo and "Loading…", upright, from power on until GuildFM opens,

@@ -312,6 +312,7 @@ export const asStationDJ = (dj: DJProfile): StationDJ => ({
   name: dj.name,
   personality: dj.personality,
   voice: dj.voice,
+  stand_in: dj.stand_in,
   pet_peeves: dj.pet_peeves,
   soft_spots: dj.soft_spots,
   obsession: dj.obsession,

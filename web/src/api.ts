@@ -383,6 +383,7 @@ export type DJProfile = Hooks & {
   name: string;
   personality: string;
   voice: string;
+  stand_in: StandIn;
   /** With fresh hooks on. */
   next_hook: NextHook | null;
   /** The stations they host, by name. */
@@ -396,6 +397,8 @@ export type StationDJ = Hooks & {
   name: string;
   personality: string;
   voice: string;
+  /** Who covers while ElevenLabs is out of credits, for an ElevenLabs voice. */
+  stand_in: StandIn;
   /** As saved, with fresh hooks on; not sent back. */
   next_hook?: NextHook | null;
 };
@@ -551,6 +554,15 @@ export type AnnouncementsState = {
 };
 
 export type StationKind = "custom" | "ai_picks";
+
+/** Who covers for a DJ with an ElevenLabs voice, in an OpenAI voice, while ElevenLabs is out of
+ * credits, as in standins.py. */
+export const STAND_INS = [
+  { id: "male", name: "Clive", hint: "A man's voice: Cedar" },
+  { id: "female", name: "Bev", hint: "A woman's voice: Marin" },
+] as const;
+
+export type StandIn = (typeof STAND_INS)[number]["id"];
 
 /** OpenAI's voices, as in prefs.py, for while the full list loads. Marin and Cedar sound the
  * most natural. */

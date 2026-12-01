@@ -171,6 +171,13 @@ class DJStyle(StrEnum):
     COMMENTARY = "commentary"  # trivia, the weather, the odd story
 
 
+class StandIn(StrEnum):
+    """Who covers for a DJ with an ElevenLabs voice while ElevenLabs is out (standins.py)."""
+
+    MALE = "male"
+    FEMALE = "female"
+
+
 class JingleKind(StrEnum):
     SYSTEM = "system"  # GuildFM's own, for any AI station
     STATION = "station"  # one station's own
@@ -188,6 +195,11 @@ class DJProfile(Base):
     personality: Mapped[str] = mapped_column(String(600), default="")
     # An OpenAI voice ("marin"), or an ElevenLabs one ("elevenlabs:" and its id).
     voice: Mapped[str] = mapped_column(String(64), default="marin")
+    # Who fills in, in an OpenAI voice, while an ElevenLabs voice can't be used (standins.py).
+    stand_in: Mapped[StandIn] = mapped_column(
+        Enum(StandIn, native_enum=False, length=16, values_callable=enum_values),
+        default=StandIn.MALE,
+    )
     # Hooks for the banter on talk stations, all optional: what the other DJs can wind them up
     # about, what they go soft on, and what they keep coming back to.
     pet_peeves: Mapped[str] = mapped_column(String(300), default="")

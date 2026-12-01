@@ -38,6 +38,12 @@ Voices made especially for GuildFM in **ElevenLabs** come first, such as Guildbe
 
 **Hear** under the voices plays a line in that voice and the personality above, on this device.
 
+## Stand-ins
+
+ElevenLabs voices use the ElevenLabs account's credits, which run out if the DJs talk a lot in a month. If they do, or ElevenLabs stops working, a stand-in covers for each DJ with an ElevenLabs voice: **Clive**, in a man's voice, or **Bev**, in a woman's. **Stand-in**, under an ElevenLabs voice, says which one.
+
+The stand-in is their own person, with their own personality. They say they're filling in, and why the usual DJ is away: the same excuse all month, and rarely a likely one. Once ElevenLabs has credits again, the usual DJ is back. Talk shows have no stand-ins.
+
 ## Their hooks
 
 On a talk show, a DJ's details also ask for **Something to talk about**: three things that give the DJs something to bring out in each other.

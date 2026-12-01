@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.fakes import FakeOpenAI, FakeSpeakers, spotify_id
+from tests.fakes import FakeElevenLabs, FakeOpenAI, FakeSpeakers, spotify_id
 from tests.helpers import ADMIN, read_speakers, sign_in
 
 FLEETWOOD = [
@@ -376,3 +376,76 @@ def test_people_who_opted_out_arent_named_in_the_history(client, people, openai,
     prompt = lines(openai)[-1]
     assert "requested by someone." in prompt
     assert "User" not in prompt
+
+
+# Stand-ins
+
+ELEVEN = "elevenlabs:guildbert01"
+
+
+def instructions(openai: FakeOpenAI) -> list[str]:
+    return [body["instructions"] for body in openai.asked_for("dj_line")]
+
+
+def test_with_elevenlabs_credits_the_usual_dj_talks(client, openai, elevenlabs, speakers) -> None:
+    sign_in(client, *ADMIN)
+    on_air(client, openai, voice=ELEVEN)
+    line_up_next(client, speakers)
+    assert [r["voice"] for r in elevenlabs.requests] == ["guildbert01"]
+    assert openai.requests == []
+    assert "filling in" not in instructions(openai)[0]
+
+
+def test_out_of_elevenlabs_credits_a_stand_in_covers(
+    client, openai, elevenlabs: FakeElevenLabs, speakers
+) -> None:
+    sign_in(client, *ADMIN)
+    elevenlabs.subscription["character_count"] = 130_800  # 200 left: not enough for a line
+    on_air(client, openai, voice=ELEVEN)
+    line_up_next(client, speakers)
+    assert elevenlabs.requests == []  # not even tried
+    assert [r["voice"] for r in openai.requests] == ["cedar"]
+    told = instructions(openai)
+    assert len(told) == 1
+    assert told[0].startswith("You are Clive, the DJ on Lunchtime Grooves")
+    assert "filling in for Della, the usual DJ on Lunchtime Grooves" in told[0]
+    assert "Warm northern host." not in told[0]  # Clive is his own person
+    assert "[laughs]" not in told[0]  # an OpenAI voice would read audio tags out
+
+
+def test_when_elevenlabs_fails_the_line_is_written_again_for_the_stand_in(
+    client, openai, elevenlabs: FakeElevenLabs, speakers
+) -> None:
+    sign_in(client, *ADMIN)
+    dj = {"name": "Della", "personality": "Warm.", "voice": ELEVEN, "stand_in": "female"}
+    on_air(client, openai, djs=[dj])
+    elevenlabs.status, elevenlabs.detail = 401, {"status": "quota_exceeded"}
+    line_up_next(client, speakers)
+    assert [r["voice"] for r in elevenlabs.requests] == ["guildbert01"]
+    assert [r["voice"] for r in openai.requests] == ["marin"]
+    first, again = instructions(openai)
+    assert "You are Della" in first and "filling in" not in first
+    assert "You are Bev" in again and "filling in for Della" in again
+
+
+def test_a_dj_with_an_openai_voice_needs_no_stand_in(client, openai, elevenlabs, speakers) -> None:
+    sign_in(client, *ADMIN)
+    elevenlabs.subscription["character_count"] = 131_000
+    on_air(client, openai)
+    line_up_next(client, speakers)
+    assert [r["voice"] for r in openai.requests] == ["ash"]
+    assert "filling in" not in instructions(openai)[0]
+
+
+def test_the_excuse_holds_all_month() -> None:
+    from datetime import datetime
+
+    from guildfm.standins import EXCUSES, excuse
+
+    first = excuse("Guildbert", datetime(2026, 12, 1))
+    assert first in EXCUSES
+    assert excuse("guildbert", datetime(2026, 12, 31)) == first
+    # Different DJs, and different months, mostly get different ones.
+    names = ["Guildbert", "Debbie", "Gemma", "Terry", "Malik"]
+    assert len({excuse(name, datetime(2026, 12, 1)) for name in names}) > 1
+    assert len({excuse("Guildbert", datetime(2027, month, 1)) for month in range(1, 13)}) > 1

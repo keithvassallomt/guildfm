@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { type DJProfile, type StationDJ, VOICES, type Voices } from "../api";
+import { type DJProfile, STAND_INS, type StationDJ, VOICES, type Voices } from "../api";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -157,6 +157,30 @@ export function DJForm({
           </span>
         </div>
       </fieldset>
+
+      {isEleven(dj.voice) && (
+        <fieldset className={s.group}>
+          <legend className={s.label}>Stand-in</legend>
+          <p className={s.hint}>
+            If ElevenLabs runs out of credits, they cover for {name || "this DJ"} in an OpenAI
+            voice, with an excuse for why {name || "the DJ"} is away.
+          </p>
+          <div className={`${s.choices} ${s.twoWide}`}>
+            {STAND_INS.map((stand) => (
+              <button
+                key={stand.id}
+                type="button"
+                aria-pressed={dj.stand_in === stand.id}
+                className={s.choice}
+                onClick={() => change({ stand_in: stand.id })}
+              >
+                <span className={s.choiceLabel}>{stand.name}</span>
+                <span className={s.choiceHint}>{stand.hint}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {talk && (
         <div className={s.hooks}>

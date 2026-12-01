@@ -13,7 +13,7 @@ from guildfm.api.stations import NextHook
 from guildfm.auth import require
 from guildfm.db import get_session
 from guildfm.hooks import next_fresh
-from guildfm.models import DJProfile, Station, StationDJ, User
+from guildfm.models import DJProfile, StandIn, Station, StationDJ, User
 from guildfm.permissions import Permission
 from guildfm.prefs import get_pref
 
@@ -32,6 +32,7 @@ class DJOut(BaseModel):
     name: str
     personality: str
     voice: str
+    stand_in: StandIn  # who covers while ElevenLabs is out
     pet_peeves: str
     soft_spots: str
     obsession: str
@@ -66,6 +67,7 @@ async def djs(_: Maker, db: Db) -> list[DJOut]:
             name=host.name,
             personality=host.personality,
             voice=host.voice,
+            stand_in=host.stand_in,
             pet_peeves=host.pet_peeves,
             soft_spots=host.soft_spots,
             obsession=host.obsession,

@@ -36,6 +36,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 24: Request from Now Playing
 - [x] Stage 25: Other ways in
 - [ ] Stage 26: Kiosk
+- [ ] Stage 27: Stand-ins
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -449,3 +450,14 @@ Goal: a portrait touchscreen in the office where anyone walking past can see wha
 - [ ] Deploy to office box
 
 Done when: at the office, on the 22-inch portrait touchscreen, someone can vote and add songs with a tap, sees their song land in the queue taking turns with everyone else's, and the kiosk takes a three-minute break after eight songs.
+
+## Stage 27: Stand-ins
+Goal: when the ElevenLabs account runs out of credits, the DJs with ElevenLabs voices don't go quiet: a stand-in in an OpenAI voice covers, says they're filling in, and gives a silly excuse for why the usual DJ is away. Asked for by Keith on 2026-12-01, when the credits were due to run out about a week before they renew on 16 December. The Squawk Box goes off rather than getting a stand-in.
+- [x] Two stand-ins, each their own person with their own personality: Clive (Cedar, a man's voice) and Bev (Marin, a woman's), in `standins.py`
+- [x] Each DJ says who covers for them (`djs.stand_in`, migration 0029), since ElevenLabs' voices don't say whether they're a man's or a woman's. Clive until changed. A Stand-in choice in the DJ's details, for an ElevenLabs voice only
+- [x] The stand-in covers when the account has fewer than 500 credits left (about a line), without trying ElevenLabs, and when ElevenLabs fails a line, which is then written again for the stand-in. The usual DJ is back once there are credits again
+- [x] The excuse: one of a dozen, the same for a DJ all month so the story holds together; the stand-in says it the first time and now and then after
+- [x] Tests, the help (DJs topic) and the changelog
+- [ ] Deploy to office box, then set Debbie and Gemma to Bev
+
+Done when: with the account out of credits, Guildbert's, Terry's and Malik's stations have Clive, and Debbie's and Gemma's have Bev, each saying who they're covering for and why.
