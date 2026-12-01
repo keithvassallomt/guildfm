@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
 - When ElevenLabs runs out of credits, or fails, a stand-in covers for a DJ with an ElevenLabs
