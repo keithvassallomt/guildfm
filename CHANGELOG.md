@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
 ### Added
 
 - Every December GuildFM dresses up for Christmas, by itself, until 1 January: red and green,
