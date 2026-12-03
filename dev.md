@@ -38,7 +38,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [ ] Stage 26: Kiosk
 - [x] Stage 27: Stand-ins
 - [ ] Stage 28: Christmas
-- [ ] Stage 29: Fresh pages
+- [x] Stage 29: Fresh pages
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -489,6 +489,7 @@ Goal: a page left open picks up a new version of GuildFM without anyone thinking
 - [x] The kiosk reloads once nobody has touched it for a minute
 - [x] Cache headers: the page, and files whose names stay the same (icons, the manifest, the help's pictures), `no-cache`, answered with "not modified" when unchanged; `/assets`, whose names change with their contents, kept for a year (`immutable`). Cloudflare had been adding a 4-hour browser cache to the files whose names stay the same
 - [x] Tests, the help (Installing, Kiosk) and the changelog
-- [ ] Deploy to office box, then refresh open pages and the kiosk once by hand (they're running code from before this stage), and check the headers through Cloudflare. If Cloudflare still adds its 4 hours to the icons, its Browser Cache TTL wants to be Respect Existing Headers
+- [x] Deploy to office box (0.3.3, 2026-12-03), then refresh open pages and the kiosk once by hand (they're running code from before this stage). Headers checked through Cloudflare: the page and the manifest `no-cache`, `/assets` immutable, and unchanged files answered with 304. Cloudflare still swaps `no-cache` for `max-age=14400` on images (icons, og-image, the help's pictures, /media), though the box sends `no-cache`
+- [x] Cloudflare's Browser Cache TTL (Caching, Configuration) set to Respect Existing Headers, so images are checked with GuildFM too (Keith, in the dashboard, 2026-12-03). Safe for /media: a new photo gets a new random name. Checked: icons and the help's pictures now come through `no-cache`
 
 Done when: after a deploy, a tab left open takes the new version by itself, or shows the bar if it's on screen, and the kiosk follows once it's left alone for a minute.
