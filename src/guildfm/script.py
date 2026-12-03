@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from guildfm.ai import AIClient, AIError, object_schema
+from guildfm.place import placed
 from guildfm.talk import Host, does
 
 log = logging.getLogger(__name__)
@@ -44,8 +45,8 @@ AGAIN = (
     "segments: write it without the word."
 )
 
-INSTRUCTIONS = """You write the talk on {station}, a radio station playing over the speakers in \
-an office in the UK. This show is mostly talk, and it has these DJs:
+INSTRUCTIONS = placed("""You write the talk on {station}, a radio station playing over the \
+speakers at {place}. This show is mostly talk, and it has these DJs:
 
 {hosts}
 
@@ -116,11 +117,11 @@ No segment numbers.
 Last, list what this segment told, for the station's log, so no show tells it again for a \
 week: each story, fact and joke, a few words each that say which one it was, such as "story: \
 the shortbread world champion", "fact: wombats' cube-shaped droppings" or "joke: the peahen \
-playing hide-and-seek". Leave out the chat around them."""
+playing hide-and-seek". Leave out the chat around them.""")
 
 
-EDIT = """You're the editor on {station}, a radio station playing over the speakers in an \
-office in the UK. Its DJs talk in segments of about two minutes, and someone else has written \
+EDIT = placed("""You're the editor on {station}, a radio station playing over the speakers at \
+{place}. Its DJs talk in segments of about two minutes, and someone else has written \
 the next one. Read the draft as a listener would: someone who knows only what's been said on \
 air, and may have just walked into the room.
 
@@ -140,7 +141,7 @@ line or so in the DJ's own voice; add the missing step between two turns; or cut
 can't be saved. Keep every other turn word for word, with its audio tags and its cut_after and \
 together marks, and keep it about the same length. Use only what's been said on air and the \
 background you're given: never make anything up. Say what each problem was, naming the turn. \
-If there's nothing to fix, list no problems and give the turns back as they are."""
+If there's nothing to fix, list no problems and give the turns back as they are.""")
 
 
 @dataclass(frozen=True)

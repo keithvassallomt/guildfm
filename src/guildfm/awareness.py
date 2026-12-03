@@ -47,7 +47,9 @@ WEATHER_WORDS = {
 # What people write in a location, and the country code Open-Meteo gives.
 COUNTRIES = {"uk": "gb", "united kingdom": "gb", "britain": "gb", "great britain": "gb"}
 
-NEWS_INSTRUCTIONS = "You keep the DJs of an office radio station in the UK up to date."
+NEWS_INSTRUCTIONS = (
+    "You keep the DJs of a radio station up to date. It plays at a co-working space in the UK."
+)
 NEWS_PROMPT = (
     "Search the web for music news from the last few days that a radio DJ might mention, or that "
     "could steer which songs to play: deaths of well-known musicians, award and song contest "
@@ -82,7 +84,7 @@ FOOTBALL_PROMPT = (
     "its date, in plain text with no links or formatting. If there's been no football, say so."
 )
 CELEBRITIES_PROMPT = (
-    "Today is {date}. Search the web for well-known people an office in the UK would know, such "
+    "Today is {date}. Search the web for well-known people most people in the UK would know, such "
     "as musicians, actors, TV presenters and sports stars, whose birthday is today, and for "
     "anniversaries today of famous records, films, shows and events. Add any light celebrity "
     "news from the last few days. For a birthday, give the date of birth exactly as a reliable "

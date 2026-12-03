@@ -27,6 +27,7 @@ from typing import Any
 
 from guildfm.ai import AIClient, object_schema
 from guildfm.models import DJProfile
+from guildfm.place import placed as at_place
 
 SEGMENT_SECONDS = 120  # talk written and voiced in one go, at most
 LONGEST = 30 * 60  # seconds of talk between two songs at most
@@ -267,9 +268,9 @@ def segment_count(minutes: int, ratio: int) -> int:
     return max(1, round(minutes * 60 * ratio / 100 / segment_lengths(ratio)[0]))
 
 
-PLAN_INSTRUCTIONS = (
-    "You plan the talk on {station}, a radio station playing over the speakers in an office in "
-    "the UK. This show is mostly talk: its DJs chat, bicker and banter, with songs in between. "
+PLAN_INSTRUCTIONS = at_place(
+    "You plan the talk on {station}, a radio station playing over the speakers at {place}. "
+    "This show is mostly talk: its DJs chat, bicker and banter, with songs in between. "
     "Plan it, don't write it: someone else writes what they say, a segment at a time.\n\n"
     "The DJs:\n{hosts}\n\nHow they get on: {dynamic}\n\n"
     "What the show is about, in its producer's words:\n{prompt}\n\n"

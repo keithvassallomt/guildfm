@@ -43,6 +43,7 @@ from guildfm.models import (
     TalkUnit,
     Track,
 )
+from guildfm.place import placed
 from guildfm.playlists import current_source
 from guildfm.prefs import get_pref
 from guildfm.queue import in_state, tallies
@@ -59,9 +60,9 @@ ROUND_REQUESTS = 10  # the DJ hears someone's request count only on their 10th, 
 # a line's worth.
 STAND_IN_BELOW = 500
 
-INSTRUCTIONS = (
-    "You are {dj}, the DJ on {station}, a radio station playing over the speakers in an office "
-    "in the UK. Your personality: {personality}\n\n"
+INSTRUCTIONS = placed(
+    "You are {dj}, the DJ on {station}, a radio station playing over the speakers at {place}. "
+    "Your personality: {personality}\n\n"
     "Write what you say next. {speech} Never make up facts about a song or an artist; leave "
     "trivia out if you aren't sure of it. Be respectful about sad news. "
     "You can comment on requests and the people who make them: if it suits your personality, "
@@ -452,7 +453,7 @@ class DJ:
             else:
                 up_next += f" It's from the album {album}, which {named or 'someone'} put on."
         elif requester and announcing and at_kiosk:
-            up_next += " Someone picked it on the kiosk, the touchscreen in the office."
+            up_next += " Someone picked it on the kiosk, the touchscreen in the building."
         elif requester and announcing:
             up_next += (
                 f" {named} requested it: say their name."

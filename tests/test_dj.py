@@ -72,6 +72,8 @@ def test_the_dj_talks_when_the_station_comes_on_then_every_few_songs(client, ope
     assert 'Up next: "Song 2" by Fleetwood Mac. Why it was picked: Note 2' in prompt
     instructions = openai.asked_for("dj_line")[0]["instructions"]
     assert "Della" in instructions and "Warm northern host." in instructions
+    # The Guild is a co-working space: nobody there shares an employer.
+    assert "the Guild, a co-working space" in instructions and "office" not in instructions
 
     speakers.song_ends()
     read_speakers(client)

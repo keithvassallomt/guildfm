@@ -13,6 +13,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   requests comes up. It only hears the count on their 10th, 20th, 30th request of the week and
   so on, and otherwise talks about the song. It still knows when someone keeps asking for the
   same artist.
+- The DJs know GuildFM plays at the Guild, a co-working space where people work for lots of
+  different companies, so they no longer talk as if everyone works for one company, with its
+  teams, bosses and company news. The same goes for talk shows, their hosts' hooks and the news
+  the DJs are given.
 
 ## [0.3.3] - 2026-12-03
 

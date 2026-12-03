@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from guildfm.ai import AIClient, AIError, object_schema
 from guildfm.models import DJProfile, Station, StationDJ
+from guildfm.place import placed
 from guildfm.prefs import get_pref
 from guildfm.talk import HOOKS
 
@@ -36,15 +37,16 @@ GUIDES = {
     "shed. Has been for eleven years.",
 }
 
-INSTRUCTIONS = """You write hooks for the DJs on an office radio station's talk shows, in the \
-UK: things about a DJ that the shows bring up now and then. Pet peeves are what the other DJs \
-can wind them up about. Soft spots are what they go soft on. A running obsession is a storyline \
-they keep coming back to for a month, so it needs somewhere to go.
+INSTRUCTIONS = placed("""You write hooks for the DJs on the talk shows of a radio station \
+playing over the speakers at {place}. Hooks are things about a DJ that the shows bring up now \
+and then. Pet peeves are what the other DJs can wind them up about. Soft spots are what they go \
+soft on. A running obsession is a storyline they keep coming back to for a month, so it needs \
+somewhere to go.
 
-Make it specific, everyday and funny, and right for who the DJ is: office life, home, hobbies, \
+Make it specific, everyday and funny, and right for who the DJ is: work, home, hobbies, \
 food, the commute, the neighbours. Nothing about politics, religion, real people, or anything \
 sad. Never one of the examples you're given, and never one of their old hooks or anything like \
-it. British English, plain words, no lists, no dashes."""
+it. British English, plain words, no lists, no dashes.""")
 
 HOOK = object_schema(hook={"type": "string"})
 
