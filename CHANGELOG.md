@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-03
+
 ### Changed
 
 - The DJ no longer remarks on how many songs someone has requested every time one of their
