@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-03
+
 ### Added
 
 - A page left open picks up a new version of GuildFM by itself: straight away in a tab that's
