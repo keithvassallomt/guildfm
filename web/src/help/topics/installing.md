@@ -24,3 +24,7 @@ GuildFM works in any web browser, but you can also put it on your phone's home s
 > **Good to know:** Some browsers only install apps from a secure (https) address. Where they won't, the icon they add opens GuildFM in a browser tab instead. It works just the same.
 
 Once GuildFM is installed and open as an app, the **GuildFM as an app** section disappears from your Profile.
+
+## Staying up to date
+
+There's nothing to update yourself. When GuildFM gets a new version, a page you have open picks it up by itself, the next time you go to another page or while it's out of sight. If it's on your screen when the new version arrives, a bar at the bottom offers **Reload**. It waits while you have changes that aren't saved yet.

@@ -38,6 +38,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [ ] Stage 26: Kiosk
 - [x] Stage 27: Stand-ins
 - [ ] Stage 28: Christmas
+- [ ] Stage 29: Fresh pages
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -480,3 +481,14 @@ Goal: GuildFM dresses up for Christmas every December, by itself: red and green,
 - [ ] Deploy to office box
 
 Done when: in December, GuildFM on a phone and a computer looks like the canvas's A, the snow settles on the panels over the first minute, and the kiosk looks as it always does.
+
+## Stage 29: Fresh pages
+Goal: a page left open picks up a new version of GuildFM without anyone thinking to refresh it. Asked for by Keith on 2026-12-03, after a colleague's tab still showed 0.2.2 a day after 0.3.2 went out. The page itself was never cached (checked through Cloudflare): the tab had been open since before the update, and a single-page app runs the code it opened with until it's reloaded.
+- [x] A build id: the server hashes the built index.html (which names the hashed scripts and styles, so it changes whenever the front end does), writes it into the page (`<meta name="guildfm-build">`) and sends it in the websocket's hello. Every open page reconnects when GuildFM restarts, so it hears of a new build within seconds. Vite's dev server leaves the placeholder, so pages there never update themselves
+- [x] On a different build, the app reloads by itself in a tab that's out of sight, or on moving to another page; while it's on screen, a bar offers Reload, or Not now (`web/src/live/UpdateWatcher.tsx`, `components/UpdateBar.tsx`). It waits while a page has unsaved changes (useLeaveGuard), monitor audio plays, or a change is on its way to the server (`live/update.ts`); a tab out of sight also waits while text typed on its page might not be saved, since not every form says
+- [x] The kiosk reloads once nobody has touched it for a minute
+- [x] Cache headers: the page, and files whose names stay the same (icons, the manifest, the help's pictures), `no-cache`, answered with "not modified" when unchanged; `/assets`, whose names change with their contents, kept for a year (`immutable`). Cloudflare had been adding a 4-hour browser cache to the files whose names stay the same
+- [x] Tests, the help (Installing, Kiosk) and the changelog
+- [ ] Deploy to office box, then refresh open pages and the kiosk once by hand (they're running code from before this stage), and check the headers through Cloudflare. If Cloudflare still adds its 4 hours to the icons, its Browser Cache TTL wants to be Respect Existing Headers
+
+Done when: after a deploy, a tab left open takes the new version by itself, or shows the bar if it's on screen, and the kiosk follows once it's left alone for a minute.

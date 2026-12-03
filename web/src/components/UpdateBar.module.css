@@ -1,0 +1,71 @@
+/* Where the toast goes: above the tab bar on a phone, bottom right on a computer, and clear of
+   the quick controls when they're there. */
+.bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 12px + var(--fab-space, 0px));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 8px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  animation: arrive 0.2s ease-out;
+}
+
+.bar > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.later {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.later:hover {
+  color: var(--text);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .bar {
+    left: auto;
+    right: 32px;
+    bottom: calc(32px + var(--fab-space, 0px));
+    width: 420px;
+  }
+}

@@ -1,21 +1,40 @@
 """Serves the built React front end, sending unknown paths to index.html so client routes work."""
 
+import hashlib
 import ipaddress
 import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import (
-    FileResponse,
     HTMLResponse,
     PlainTextResponse,
     RedirectResponse,
     Response,
 )
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 # Browsers expect the app manifest as this; Python doesn't know the extension.
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+
+# The page, and files that keep their names from one version to the next (icons, the help's
+# pictures), are checked with GuildFM every time, so a new version shows up at once. Checking
+# a file costs little: an unchanged one comes back as "not modified".
+CHECK = "no-cache"
+# Everything in /assets has a hash of its contents in its name, so it never changes and
+# browsers can keep it for good.
+KEEP = "public, max-age=31536000, immutable"
+
+
+class _Kept(StaticFiles):
+    """Static files that browsers keep for good, since their names change with their contents."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = KEEP
+        return response
+
 
 # Left alone by the move to the public address: the speakers fetch media, open pages call the
 # API, and Spotify's sign-in comes back to /auth through the SSH tunnel.
@@ -56,7 +75,11 @@ def send_browsers_to(app: FastAPI, public_url: str) -> None:
 
 
 def mount_web(app: FastAPI, dist: Path) -> None:
+    """Serve the built front end from `dist`, and keep a short id for this build of it in
+    `app.state.build` (None when it isn't built), which open pages compare with their own to
+    notice an update."""
     index = dist / "index.html"
+    app.state.build = None
     if not index.is_file():
 
         @app.get("/", include_in_schema=False)
@@ -70,13 +93,22 @@ def mount_web(app: FastAPI, dist: Path) -> None:
 
     root = dist.resolve()
     if (dist / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+        app.mount("/assets", _Kept(directory=dist / "assets"), name="assets")
+    files = StaticFiles(directory=dist)
     page = index.read_text()
+    # index.html names the build's scripts and styles, whose names change with their contents,
+    # so its hash changes whenever anything in the front end does.
+    build = hashlib.sha256(page.encode()).hexdigest()[:12]
+    app.state.build = build
+    page = page.replace("__BUILD__", build)
 
     def index_page(request: Request) -> HTMLResponse:
         # Link previews need the full address of the picture, which is wherever GuildFM was
-        # reached: https://guildfm.com through Caddy, or this machine while developing.
-        return HTMLResponse(page.replace("__ORIGIN__", str(request.base_url).rstrip("/")))
+        # reached: https://guildfm.com through Cloudflare, or this machine while developing.
+        return HTMLResponse(
+            page.replace("__ORIGIN__", str(request.base_url).rstrip("/")),
+            headers={"Cache-Control": CHECK},
+        )
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str, request: Request) -> Response:
@@ -84,5 +116,8 @@ def mount_web(app: FastAPI, dist: Path) -> None:
             raise HTTPException(status_code=404)
         file = (dist / path).resolve()
         if path and file.is_file() and root in file.parents and file != index.resolve():
-            return FileResponse(file)
+            # StaticFiles answers "not modified" when the browser's copy is current.
+            response = await files.get_response(path, request.scope)
+            response.headers["Cache-Control"] = CHECK
+            return response
         return index_page(request)

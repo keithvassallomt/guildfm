@@ -1,3 +1,5 @@
+import { holdUpdates } from "./live/update";
+
 /** A kiosk is the touchscreen in the office, which shows its own screen instead of the app. */
 export type Role = "user" | "curator" | "admin" | "kiosk";
 
@@ -95,6 +97,17 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 /** How long a command to the speakers gets before the buttons are given back. */
 export const COMMAND_TIMEOUT = 20_000;
 
+/** fetch, except that a change on its way to GuildFM holds back a new version, which would
+ * otherwise reload the page and cut it off. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  const release = init.method === "GET" ? undefined : holdUpdates();
+  try {
+    return await fetch(url, init);
+  } finally {
+    release?.();
+  }
+}
+
 /** Calls the GuildFM API and returns its JSON, or throws an ApiError with a readable message.
  * With `timeout`, it gives up waiting after that many milliseconds. */
 export async function api<T>(method: Method, path: string, body?: unknown, timeout?: number): Promise<T> {
@@ -102,7 +115,7 @@ export async function api<T>(method: Method, path: string, body?: unknown, timeo
   const timer = timeout === undefined ? undefined : setTimeout(() => abort.abort(), timeout);
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await send(`/api${path}`, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -123,7 +136,7 @@ export async function api<T>(method: Method, path: string, body?: unknown, timeo
 
 /** Asks the API for audio, such as a voice preview, and returns it as a Blob. */
 export async function apiAudio(path: string, body: unknown): Promise<Blob> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(`/api${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -137,7 +150,7 @@ export async function apiAudio(path: string, body: unknown): Promise<Blob> {
 
 /** Sends a file, such as a photo, as the request body, and returns the JSON answer. */
 export async function apiUpload<T>(path: string, file: Blob, method: "PUT" | "POST" = "PUT"): Promise<T> {
-  const response = await fetch(`/api${path}`, {
+  const response = await send(`/api${path}`, {
     method,
     headers: { "Content-Type": file.type || "application/octet-stream" },
     body: file,

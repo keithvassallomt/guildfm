@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react";
 import { useBlocker } from "react-router";
+import { useHoldUpdates } from "../live/update";
 import page from "../pages/Page.module.css";
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";
 import styles from "./LeaveGuard.module.css";
 
 /** For a page with unsaved changes: asks before leaving it for elsewhere in GuildFM, and the
- * browser asks before the tab is closed or reloaded. Render `dialog`, and call `allow()` just
- * before leaving on purpose, such as after saving. */
+ * browser asks before the tab is closed or reloaded. A new version of GuildFM waits for it
+ * too. Render `dialog`, and call `allow()` just before leaving on purpose, such as after
+ * saving. */
 export function useLeaveGuard(dirty: boolean) {
   const allowed = useRef(false);
+  useHoldUpdates(dirty);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty && !allowed.current && currentLocation.pathname !== nextLocation.pathname,

@@ -14,7 +14,7 @@ The kiosk is a touchscreen in the office, standing upright. Anyone walking past 
 2. Change its role to **Kiosk**.
 3. On the touchscreen, open GuildFM and sign in with that account and the temporary password, then choose a password for it.
 
-It stays signed in, and shows the kiosk's screen from then on. To change how it looks, or how many songs it can add, see [Settings](topic:settings).
+It stays signed in, and shows the kiosk's screen from then on. To change how it looks, or how many songs it can add, see [Settings](topic:settings). When GuildFM is updated, the kiosk picks up the new version by itself, once nobody has touched it for a minute.
 
 > Run the browser full screen on the touchscreen, so only the kiosk shows.
 

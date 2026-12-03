@@ -6,7 +6,9 @@ import { useAuth } from "./auth/AuthProvider";
 import { MonitorBar } from "./components/MonitorBar";
 import { Navigation } from "./components/Navigation";
 import { QuickControls } from "./components/QuickControls";
+import { UpdateBar } from "./components/UpdateBar";
 import { LiveProvider } from "./live/LiveProvider";
+import { KioskUpdateWatcher, UpdateWatcher } from "./live/UpdateWatcher";
 import { WhatsNew } from "./news/WhatsNew";
 import { AdminPage } from "./pages/AdminPage";
 import { AnnouncementEditor } from "./pages/AnnouncementEditor";
@@ -50,6 +52,7 @@ function Shell() {
         </main>
         {quick && <QuickControls />}
         <WhatsNew />
+        <UpdateBar />
       </div>
     </Season>
   );
@@ -104,6 +107,7 @@ export function App() {
   if (me.role === "kiosk") {
     return (
       <LiveProvider onUnauthorised={() => refresh().catch(() => {})}>
+        <KioskUpdateWatcher />
         <Suspense fallback={null}>
           <Kiosk />
         </Suspense>
@@ -113,6 +117,7 @@ export function App() {
 
   return (
     <LiveProvider onUnauthorised={() => refresh().catch(() => {})}>
+      <UpdateWatcher />
       <Routes>
         <Route element={<Shell />}>
           <Route index element={<NowPlayingPage />} />

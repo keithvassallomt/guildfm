@@ -62,7 +62,9 @@ async def live_socket(websocket: WebSocket) -> None:
 
     hub: LiveHub = websocket.app.state.live
     await hub.connect(websocket, user.id)
-    await hub.send(websocket, "hello", {"version": __version__})
+    # Every open page reconnects when GuildFM restarts after an update, and one whose front end
+    # isn't this build any more takes the new one (web/src/live/UpdateWatcher.tsx).
+    await hub.send(websocket, "hello", {"version": __version__, "build": websocket.app.state.build})
     await hub.broadcast("presence", {"connected": hub.count})
     try:
         # The hub may close this socket from elsewhere, which ends the loop.

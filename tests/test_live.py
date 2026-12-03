@@ -15,7 +15,10 @@ def test_live_needs_you_signed_in(client: TestClient) -> None:
 def test_hello_and_ping(client: TestClient) -> None:
     sign_in(client, *ADMIN)
     with client.websocket_connect("/ws") as ws:
-        assert ws.receive_json()["event"] == "hello"
+        hello = ws.receive_json()
+        assert hello["event"] == "hello"
+        # No front end built in the tests, so no build for pages to compare with.
+        assert hello["data"]["build"] is None
         assert ws.receive_json() == {"event": "presence", "data": {"connected": 1}}
         ws.send_text("ping")
         assert ws.receive_json()["event"] == "pong"

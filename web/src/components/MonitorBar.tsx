@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api, errorText } from "../api";
 import { useLiveEvent } from "../live/LiveProvider";
 import { MonitorAudio, type MonitorState } from "../live/monitorAudio";
+import { useHoldUpdates } from "../live/update";
 import { usePlayback } from "../live/usePlayback";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -13,6 +14,8 @@ import { Toggle } from "./Toggle";
 export function MonitorBar() {
   const { state } = usePlayback();
   const [listening, setListening] = useState(false);
+  // A new version of GuildFM would cut the sound off, so it waits.
+  useHoldUpdates(listening);
   const [error, setError] = useState<string | null>(null);
   const engine = useRef<MonitorAudio | null>(null);
   const on = state?.monitor ?? false;

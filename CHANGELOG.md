@@ -7,6 +7,19 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A page left open picks up a new version of GuildFM by itself: straight away in a tab that's
+  out of sight, otherwise the next time someone goes to another page, with a bar offering
+  Reload until then. It waits while there are unsaved changes, monitor audio is playing or a
+  change is on its way. The kiosk picks it up once nobody has touched it for a minute.
+
+### Changed
+
+- Browsers keep GuildFM's scripts and styles for good, since every version has its own, and
+  check the page, the icons and the help's pictures with GuildFM every time, instead of keeping
+  some of them for up to four hours.
+
 ## [0.3.2] - 2026-12-01
 
 ### Added

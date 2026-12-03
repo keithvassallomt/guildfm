@@ -53,6 +53,43 @@ def test_serves_built_front_end(settings: Settings) -> None:
         assert "nope" not in client.get("/..%2Fsecret.txt").text
 
 
+def test_browsers_check_the_page_and_keep_the_hashed_assets(settings: Settings) -> None:
+    settings.web_dist.mkdir(parents=True)
+    (settings.web_dist / "index.html").write_text("<html>GuildFM</html>")
+    (settings.web_dist / "assets").mkdir()
+    (settings.web_dist / "assets" / "app-1a2b3c.js").write_text("console.log('hi')")
+    (settings.web_dist / "favicon.svg").write_text("<svg/>")
+
+    with TestClient(create_app(settings, FakeSpeakers(), poll=False)) as client:
+        for path in ("/", "/queue"):
+            assert client.get(path).headers["cache-control"] == "no-cache"
+        kept = client.get("/assets/app-1a2b3c.js")
+        assert kept.headers["cache-control"] == "public, max-age=31536000, immutable"
+        # Files that keep their names are checked each time, and cost little when unchanged.
+        icon = client.get("/favicon.svg")
+        assert icon.headers["cache-control"] == "no-cache"
+        again = client.get("/favicon.svg", headers={"If-None-Match": icon.headers["etag"]})
+        assert again.status_code == 304
+        assert client.get("/assets/nope.js").status_code == 404
+
+
+def test_the_page_says_which_build_it_is(settings: Settings) -> None:
+    settings.web_dist.mkdir(parents=True)
+    index = settings.web_dist / "index.html"
+    index.write_text('<meta name="guildfm-build" content="__BUILD__" />')
+    with TestClient(create_app(settings, FakeSpeakers(), poll=False)) as client:
+        first = client.app.state.build
+        assert f'content="{first}"' in client.get("/").text
+
+    # A new build gets a new id, and the same build keeps its id across restarts.
+    index.write_text('<meta name="guildfm-build" content="__BUILD__" /><script src="new">')
+    with TestClient(create_app(settings, FakeSpeakers(), poll=False)) as client:
+        assert client.app.state.build not in (None, first)
+    index.write_text('<meta name="guildfm-build" content="__BUILD__" />')
+    with TestClient(create_app(settings, FakeSpeakers(), poll=False)) as client:
+        assert client.app.state.build == first
+
+
 def test_the_app_manifest_is_served_as_one(settings: Settings) -> None:
     settings.web_dist.mkdir(parents=True)
     (settings.web_dist / "index.html").write_text("<html>GuildFM</html>")
