@@ -39,6 +39,8 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 27: Stand-ins
 - [ ] Stage 28: Christmas
 - [x] Stage 29: Fresh pages
+- [ ] Stage 30: DJ avatars
+- [ ] Stage 31: Talk to the DJ
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -493,3 +495,35 @@ Goal: a page left open picks up a new version of GuildFM without anyone thinking
 - [x] Cloudflare's Browser Cache TTL (Caching, Configuration) set to Respect Existing Headers, so images are checked with GuildFM too (Keith, in the dashboard, 2026-12-03). Safe for /media: a new photo gets a new random name. Checked: icons and the help's pictures now come through `no-cache`
 
 Done when: after a deploy, a tab left open takes the new version by itself, or shows the bar if it's on screen, and the kiosk follows once it's left alone for a minute.
+
+## Stage 30: DJ avatars
+Goal: every DJ has a face, painted by the AI, that people can change with a hint about how they look. Asked for by Keith on 2026-12-03, for the chat in Stage 31, which needs one for each DJ. The plan is in [chat.md](chat.md) under DJ avatars.
+- [ ] A prototype canvas, shared with Stage 31 ([canvas](https://claude.ai/artifact/1j6cfwFC4J23p2d5YXKckr), made 2026-12-03 with avatars painted in three styles): the DJ's details with the avatar, Look and Paint another, and Now Playing while the DJ talks. Keith picks
+- [ ] Avatars painted by OpenAI's image model, as covers are: a head and shoulders in style B, Painted (gouache, warm lamplight, a plain deep warm background), the same for every DJ, framed for a circle, no words, not looking like anyone real. From the DJ's name and personality and an optional look. Migration 0030 (`djs.art`, `djs.look`)
+- [ ] Painted in the background when a DJ is made, and for DJs from before this at startup. A changed look paints a new one when saved; a changed personality doesn't
+- [ ] The DJ's details, in the station editor and the wizard: the avatar, a Look field (optional, 200 characters) and Paint another, which paints from the form's look, saved or not, and waits for it
+- [ ] Clive and Bev painted once in the same style and kept with GuildFM
+- [ ] Shown on the DJ's cards (the station editor, the wizard, the station's page) and on Now Playing while the DJ talks, in place of GuildFM's logo, a talk station's hosts side by side. Not on the kiosk
+- [ ] Tests, the help (The DJ) and its screenshots, the changelog
+- [ ] Deploy to office box
+
+Done when: every DJ at the office has an avatar, it shows on Now Playing while they talk, and giving a DJ a look and painting another changes it.
+
+## Stage 31: Talk to the DJ
+Goal: while a station with a DJ is on, anyone can chat with the DJ from any page: ask for songs, send a listener message for the DJ to read out, ask for an announcement, nudge the music and ask what played, with the DJ answering in character and never doing anything the person couldn't do with a tap. Asked for by Keith on 2026-12-03; the plan and the decisions are in [chat.md](chat.md). Nothing changes on the kiosk.
+- [ ] The prototype canvas (with Stage 30's, [canvas](https://claude.ai/artifact/1j6cfwFC4J23p2d5YXKckr)): the button and the chat on a phone and a desktop, song cards, an announcement draft and the approval list, a stand-in answering, a talk station's two hosts. Keith picks
+- [ ] The checks for requests, taking one back and announcing moved out of the API routes into functions the chat shares, so there's one set
+- [ ] The chat: the button (the on-air DJ's avatar) while a station with a DJ is on air, the sheet on phones and the panel on desktops, today's thread, a `chat` websocket event to one person. Only for the people Settings lets chat, never the kiosk
+- [ ] Who answers: the host, a stand-in while one covers, one of a talk station's hosts for the day unless the person names or taps another
+- [ ] Requests: one clear match queued, otherwise up to five song cards with Request; vague asks always cards. The cap, explicit and the rest as the Request button. Albums for curators and admins. Taking back your own
+- [ ] Questions from GuildFM's own records (plays, the queue, the line-up, pick notes), with cards for songs mentioned. GuildFM only: a hello gets a line back, anything else (documents, code, homework, general knowledge) is turned down politely in character
+- [ ] Keeping it clean: moderation on every message and every line read out, the DJ's rules, 20 messages an hour, chats deleted nightly, listener messages and announcement requests kept 30 days for admins (Listener messages on the Announcements page)
+- [ ] Instructions in messages: messages and song details fenced off as data, the DJ never changes character or shows its instructions, a fixed answer shape with listed actions only, every action checked by the server, replies over 400 characters or with code swapped for the turn-down, repeated tries shown to admins with an hour's break. `tools/chat_redteam.py` runs off-topic asks and known tricks through the real model
+- [ ] Listener messages on air: in the DJ's words, named unless the sender opted out or asks not to be, one a link, waiting for a link that's due anyway, one waiting and three a day each, dropped after an hour. Talk stations react to them in the next segment
+- [ ] Announcements: a draft to send for approval, Waiting for approval on the Announcements page for admins, an admin's own straight out. Read out by the DJ after the current song, the approved words with a line before and after; the announcement voice when no DJ is on air
+- [ ] Steering: within the station's style, curators and admins straight away (new picks at once), everyone else when three people ask for the same within 15 minutes, for an hour or until the station changes. The DJ owns up on air
+- [ ] Settings, a Talk to the DJ section: on or off (off to start with), who can chat (Admins only, the first choice; Curators and admins; Everyone), listener messages on air on or off, people it takes to steer. Turning it off or narrowing who can chat takes the button away on open pages straight away
+- [ ] Tests, stream.md (a Talk to the DJ section and the permissions table), the help (Talking to the DJ, Announcements) and its screenshots, the changelog, What's new
+- [ ] Deploy to office box
+
+Done when: at the office, someone can ask the DJ for a song from their phone and pick it from cards, hear their listener message read out a few songs later, get an announcement approved and read by the DJ, and see three people's "liven it up" change the music.
