@@ -1,6 +1,9 @@
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
+from guildfm.models import Play, Track
 from tests.fakes import FakeElevenLabs, FakeOpenAI, FakeSpeakers, spotify_id
 from tests.helpers import ADMIN, read_speakers, sign_in
 
@@ -292,10 +295,46 @@ def test_the_dj_knows_about_repeat_requests(client: TestClient, people, openai, 
     )
     assert "Fleetwood Mac has played 3 times in the last week." in prompt
     assert "Votes on this request: 1 up, 0 down." in prompt
-    assert (
-        "Requests from User that played in the last week: 1, 1 of them by Fleetwood Mac." in prompt
-    )
+    assert "User has asked for Fleetwood Mac once before in the last week." in prompt
+    assert "request to play in the last week" not in prompt  # their 2nd: not a round number
     assert "teasing" in openai.asked_for("dj_line")[-1]["instructions"]
+
+
+async def _requested_before(sessionmaker, user: int, times: int) -> None:
+    """`times` songs by another artist that `user` asked for and that played an hour ago."""
+    async with sessionmaker() as db:
+        track = Track(
+            id=spotify_id("africa"),
+            title="Africa",
+            artists="Toto",
+            album="Toto IV",
+            duration_ms=295000,
+            explicit=False,
+            art_url=None,
+        )
+        played = time.time() - 60 * 60
+        db.add(track)
+        db.add_all(
+            Play(track_id=track.id, requested_by=user, played_at=played) for _ in range(times)
+        )
+        await db.commit()
+
+
+def test_the_dj_hears_how_many_songs_someone_requested_only_on_a_round_number(
+    client: TestClient, people, openai, speakers
+) -> None:
+    sign_in(client, *ADMIN)
+    on_air(client, openai, talk_every=10)
+    user = sign_in(client, *people["user"])
+    client.portal.call(_requested_before, client.app.state.sessionmaker, user["id"], 9)
+    client.post("/api/queue", json={"track_id": spotify_id("dreams")}).raise_for_status()
+    next_song(client, speakers)  # Dreams: their 10th
+    assert "This is User's 10th request to play in the last week." in lines(openai)[-1]
+
+    client.post("/api/queue", json={"track_id": spotify_id("gyow")}).raise_for_status()
+    line_up_next(client, speakers)  # Go Your Own Way: their 11th
+    assert "request to play in the last week" not in lines(openai)[-1]
+    assert "User has asked for Fleetwood Mac once before in the last week." in lines(openai)[-1]
 
 
 def vote_on_playing(client: TestClient, value: int) -> None:

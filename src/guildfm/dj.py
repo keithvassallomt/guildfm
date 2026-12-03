@@ -54,6 +54,7 @@ log = logging.getLogger(__name__)
 
 RECENT_LINES = 3  # what the DJ said lately, so it doesn't repeat itself
 HISTORY_DAYS = 7  # how far back the DJ looks at what's played and who asked for it
+ROUND_REQUESTS = 10  # the DJ hears someone's request count only on their 10th, 20th and so on
 # Credits left in the ElevenLabs account below which a stand-in covers without trying it: about
 # a line's worth.
 STAND_IN_BELOW = 500
@@ -129,9 +130,10 @@ async def history(
     db: AsyncSession, entry: QueueEntry, requests: bool, named: str | None
 ) -> list[str]:
     """What the DJ might pick up on about the song coming up: how often it and its artist have
-    played lately, and for a request, who asked for it before and what else the requester has
-    asked for. Nothing about requests unless the station announces them, and nobody named who
-    opted out. The votes are in `votes`."""
+    played lately, and for a request, who asked for it before, how often the requester has asked
+    for its artist, and on a round number, how many songs they've asked for. Nothing about
+    requests unless the station announces them, and nobody named who opted out. The votes are
+    in `votes`."""
     now = time.time()
     since = now - HISTORY_DAYS * 24 * 60 * 60
     track = entry.track
@@ -182,10 +184,13 @@ async def history(
                 )
             ).unique()
         )
-        if theirs:
-            same = sum(play.track.artists.split(", ")[0] == artist for play in theirs)
-            line = f"Requests from {named} that played in the last week: {len(theirs)}"
-            lines.append(line + (f", {same} of them by {artist}." if same else "."))
+        # How many songs they've asked for is only news at a round number: told it every time,
+        # the DJ makes the same joke about how much they request on every one of their songs.
+        nth = len(theirs) + 1
+        if nth % ROUND_REQUESTS == 0:
+            lines.append(f"This is {named}'s {nth}th request to play in the last week.")
+        if same := sum(play.track.artists.split(", ")[0] == artist for play in theirs):
+            lines.append(f"{named} has asked for {artist} {_times(same)} before in the last week.")
     return lines
 
 

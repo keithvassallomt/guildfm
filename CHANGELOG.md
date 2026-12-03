@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The DJ no longer remarks on how many songs someone has requested every time one of their
+  requests comes up. It only hears the count on their 10th, 20th, 30th request of the week and
+  so on, and otherwise talks about the song. It still knows when someone keeps asking for the
+  same artist.
+
 ## [0.3.3] - 2026-12-03
 
 ### Added
