@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-04
+
 ### Added
 
 - The kiosk shows what comes after the requests: the next songs from the playlist or station
