@@ -7,6 +7,25 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The kiosk shows what comes after the requests: the next songs from the playlist or station
+  that's on, a little dimmer, with an orange bracket around the first so it's clear where the
+  requests end. With no requests, the whole wall is what's coming up.
+- The kiosk can give those songs a thumbs down, up to two each like everywhere else, counted
+  with everyone's. On its own it can't skip one.
+
+### Changed
+
+- The kiosk's record is a little smaller, so two whole rows of covers fit on the wall below it.
+
+### Fixed
+
+- While the DJ talks, the kiosk shows the DJ's name (or a talk show's hosts) and the station,
+  instead of "Nothing on just now".
+- When a new song comes on, the kiosk no longer shows its cover on the record for a moment
+  before it lifts off the wall onto it.
+
 ## [0.3.4] - 2026-12-03
 
 ### Changed

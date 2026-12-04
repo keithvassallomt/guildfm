@@ -227,13 +227,16 @@
   object-fit: cover;
 }
 
+/* The record: its label is 38rem, small enough that two whole rows of covers fit on the wall below.
+   The disc, the run-out and the gold rings are sized from it and centred on it: the header (10.4rem)
+   plus the hero's top padding (0.8rem) plus half the label (19rem) is 30.2rem down. */
 .record {
   position: absolute;
   left: 50%;
-  top: 35.2rem;
-  width: 100rem;
-  height: 100rem;
-  margin: -50rem 0 0 -50rem;
+  top: 30.2rem;
+  width: 79rem;
+  height: 79rem;
+  margin: -39.5rem 0 0 -39.5rem;
   animation: recordIn 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -271,9 +274,9 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 54rem;
-  height: 54rem;
-  margin: -27rem 0 0 -27rem;
+  width: 43rem;
+  height: 43rem;
+  margin: -21.5rem 0 0 -21.5rem;
   border-radius: 50%;
   background: #0f0b0a;
   box-shadow: inset 0 0 0 0.3rem rgba(255, 255, 255, 0.05), 0 0 0 0.2rem rgba(0, 0, 0, 0.5);
@@ -342,8 +345,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2.8rem;
-  padding: 0.8rem 4.8rem 3.2rem;
+  gap: 2rem;
+  padding: 0.8rem 4.8rem 2.4rem;
 }
 
 .heroRow {
@@ -354,8 +357,8 @@
 
 .label {
   position: relative;
-  width: 48rem;
-  height: 48rem;
+  width: 38rem;
+  height: 38rem;
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
@@ -756,7 +759,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3.2rem 2rem;
-  padding: 0.8rem 0.4rem 3.2rem;
+  /* Room at the sides for the bracket, when it frames a card in the first column. */
+  padding: 1rem 1.6rem 3.2rem;
 }
 
 .empty {
@@ -768,10 +772,52 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 1.2rem;
   min-width: 0;
+}
+
+/* After the requests, the playlist's or station's next songs: toned down, so requests stand out. */
+.cardUpcoming .cover > img {
+  filter: saturate(0.7) brightness(0.78);
+}
+
+.kiosk[data-theme="light"] .cardUpcoming .cover > img {
+  filter: saturate(0.7) brightness(0.96);
+}
+
+.cardUpcoming .cardTitle {
+  color: var(--k-soft);
+}
+
+/* A bracket framing the first of them, where the requests end: the upright in the gap to its left,
+   short arms over its top and bottom that fade out. */
+.bracket {
+  position: absolute;
+  top: -0.8rem;
+  bottom: -0.8rem;
+  left: -1.15rem;
+  width: calc(25% + 1.15rem);
+  box-sizing: border-box;
+  border: 0.3rem solid #ff8a3d;
+  border-right: 0;
+  border-radius: 1.6rem 0 0 1.6rem;
+  -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent);
+  mask-image: linear-gradient(90deg, #000 55%, transparent);
+  pointer-events: none;
+  animation: bracketGlow 2.8s ease-in-out infinite;
+}
+
+@keyframes bracketGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 138, 61, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 0.9rem rgba(255, 138, 61, 0.75));
+  }
 }
 
 .cardIn {
@@ -843,6 +889,15 @@
 .mark svg {
   width: 1.8rem;
   height: 1.8rem;
+}
+
+.markSource {
+  color: var(--k-muted);
+}
+
+/* Keeps an upcoming song's one thumb on the right, where it is on a request. */
+.pillGap {
+  flex: 1 1 0;
 }
 
 .pills {
@@ -933,6 +988,11 @@
 
 .cardByFresh {
   color: var(--k-fresh-by);
+  font-weight: 700;
+}
+
+.cardByThen {
+  color: var(--k-break-label);
   font-weight: 700;
 }
 
@@ -1588,10 +1648,10 @@
 .goldRing {
   position: absolute;
   left: 50%;
-  top: 35.2rem;
-  width: 48rem;
-  height: 48rem;
-  margin: -24rem 0 0 -24rem;
+  top: 30.2rem;
+  width: 38rem;
+  height: 38rem;
+  margin: -19rem 0 0 -19rem;
   box-sizing: border-box;
   border-radius: 50%;
   border: 0.5rem solid #f5c451;

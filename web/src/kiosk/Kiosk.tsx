@@ -7,7 +7,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { api, errorText, type Favourite, type QueueEntry, type QueueState, type SearchTrack } from "../api";
+import {
+  api,
+  errorText,
+  type Favourite,
+  type QueueEntry,
+  type QueueState,
+  type SearchTrack,
+  type Upcoming,
+} from "../api";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { ownClip } from "../live/status";
@@ -26,7 +34,8 @@ const STAR = "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5
 type Box = { x: number; y: number; w: number; h: number };
 type Flight = { id: number; kind: "add" | "next"; art: string | null; from: Box; to: Box };
 type Burst = { id: number; x: number; y: number; colours: string[]; count: number; reach: number };
-type Flash = { id: number; entry: number; kind: "up" | "down" };
+/** A "+1" rising off a thumb: `card` is the card's key (see cardKey). */
+type Flash = { id: number; card: string; kind: "up" | "down" };
 type Party = { id: number; title: string; line: string };
 
 let serial = 0;
@@ -37,7 +46,17 @@ function reducedMotion(): boolean {
 }
 
 function titleSize(title: string): string {
-  return title.length <= 12 ? "8.8rem" : title.length <= 20 ? "6.8rem" : "5.2rem";
+  return title.length <= 12 ? "7.2rem" : title.length <= 20 ? "5.6rem" : "4.3rem";
+}
+
+/** A card on the wall: a request by its entry, an upcoming song by its track. */
+function cardKey(card: { entry: QueueEntry } | { song: Upcoming }): string {
+  return "entry" in card ? `e${card.entry.id}` : `t${card.song.track.id}`;
+}
+
+function thumbsDownText(n: number): string {
+  const words = ["", "One", "Two", "Three", "Four", "Five", "Six"];
+  return `${words[n] ?? n} thumbs down`;
 }
 
 function ordinal(n: number): string {
@@ -85,7 +104,7 @@ export default function Kiosk() {
   const [change, setChange] = useState<{ phase: "out" | "in"; old: QueueEntry | null } | null>(null);
   const [changes, setChanges] = useState(0);
   const skew = useRef(0); // the server's clock minus this one
-  const rects = useRef(new Map<number, DOMRect>());
+  const rects = useRef(new Map<string, DOMRect>());
   const order = useRef("");
   const playingBefore = useRef<QueueEntry | null | undefined>(undefined);
   const celebrated = useRef(new Set<string>());
@@ -134,6 +153,9 @@ export default function Kiosk() {
   };
 
   const wall = queue ? ([queue.next, ...queue.waiting].filter(Boolean) as QueueEntry[]) : [];
+  // After the requests, what the playlist or station plays next.
+  const source = queue?.source ?? null;
+  const upcoming = source?.upcoming ?? [];
 
   // Each time the queue changes: the wall glides into its new order, a new song comes on with
   // its cover lifting off the wall onto the record, and a song that just made Best Voted is
@@ -144,12 +166,12 @@ export default function Kiosk() {
     loadFavourites();
     const before = rects.current;
     const cards = Array.from(root.current.querySelectorAll<HTMLElement>("[data-card]"));
-    const now = new Map(cards.map((card) => [Number(card.dataset.card), card.getBoundingClientRect()]));
-    const key = wall.map((entry) => entry.id).join(",");
+    const now = new Map(cards.map((card) => [card.dataset.card!, card.getBoundingClientRect()]));
+    const key = [...wall.map((entry) => cardKey({ entry })), ...upcoming.map((song) => cardKey({ song }))].join(",");
     if (order.current && key !== order.current && !reducedMotion()) {
       for (const card of cards) {
-        const was = before.get(Number(card.dataset.card));
-        const is = now.get(Number(card.dataset.card));
+        const was = before.get(card.dataset.card!);
+        const is = now.get(card.dataset.card!);
         if (!was || !is) continue;
         const dx = was.left - is.left;
         const dy = was.top - is.top;
@@ -166,9 +188,11 @@ export default function Kiosk() {
 
     const playing = queue.playing;
     const old = playingBefore.current;
-    playingBefore.current = playing;
+    // Through a moment with nothing playing between two songs, the last one stays the old one.
+    if (playing || old === undefined) playingBefore.current = playing;
     if (old !== undefined && old?.id !== playing?.id && playing) {
-      const from = before.get(playing.id);
+      // A request lifts off its card; a song from the playlist or station off its upcoming one.
+      const from = before.get(`e${playing.id}`) ?? before.get(`t${playing.track.id}`);
       const to = label.current?.getBoundingClientRect();
       if (from && to && !reducedMotion()) {
         const id = next();
@@ -227,19 +251,48 @@ export default function Kiosk() {
         ? `2 songs left before a ${breakName} break`
         : `${left} of ${places} songs left from the kiosk`;
 
-  const vote = (entry: QueueEntry, value: 1 | -1, event: MouseEvent<HTMLButtonElement>) => {
-    if (onBreak) return;
-    const up = value === 1;
+  /** A tap on a thumb: its "+1" and burst, straight away. */
+  const tapped = (card: string, up: boolean, event: MouseEvent<HTMLButtonElement>) => {
     const id = next();
-    setFlashes((all) => [...all, { id, entry: entry.id, kind: up ? "up" : "down" }]);
+    setFlashes((all) => [...all, { id, card, kind: up ? "up" : "down" }]);
     window.setTimeout(() => setFlashes((all) => all.filter((f) => f.id !== id)), 950);
     const light = root.current?.dataset.theme === "light";
     const colour = up ? "#ff8a3d" : light ? "#2c5fc4" : "#8db4ff";
     burst(event.currentTarget.getBoundingClientRect(), [colour, colour, up ? "#ffd2ad" : "#cfe0ff"], 9, 6.5);
+  };
+
+  const vote = (entry: QueueEntry, value: 1 | -1, event: MouseEvent<HTMLButtonElement>) => {
+    if (onBreak) return;
+    tapped(cardKey({ entry }), value === 1, event);
     api<QueueState>("POST", `/queue/${entry.id}/vote`, { value })
       .then(apply)
       .catch((error) => say(errorText(error)));
   };
+
+  // A thumbs down on one of the playlist's or station's upcoming songs. Each tap is another, up
+  // to the kiosk's votes; enough from everyone skips it.
+  const thumbDown = (song: Upcoming, event: MouseEvent<HTMLButtonElement>) => {
+    if (onBreak) return;
+    tapped(cardKey({ song }), false, event);
+    api<{ skipped: boolean }>("POST", "/source/vote", { track_id: song.track.id, down: true })
+      .then(() => refresh())
+      .catch((error) => say(errorText(error)));
+  };
+
+  const thumbFor = (entry: QueueEntry, kind: "up" | "down", round = false) => (
+    <Thumb
+      title={entry.track.title}
+      card={cardKey({ entry })}
+      kind={kind}
+      count={kind === "up" ? entry.up : entry.down}
+      mine={kind === "up" ? entry.kiosk_up : entry.kiosk_down}
+      round={round}
+      votes={kiosk?.votes ?? 2}
+      paused={onBreak}
+      flashes={flashes}
+      onTap={(event) => vote(entry, kind === "up" ? 1 : -1, event)}
+    />
+  );
 
   const openPicker = (event: MouseEvent<HTMLButtonElement>) => {
     if (onBreak) return;
@@ -305,17 +358,42 @@ export default function Kiosk() {
   };
 
   const light = kiosk?.theme === "light";
-  const hero = change?.phase === "out" ? change.old : (queue?.playing ?? null);
   const talking = !!playback && ownClip(playback);
   const track = playback?.track;
+  // Between two of GuildFM's songs the queue has nothing playing for a moment while the speakers
+  // already have the next one: the record keeps the last cover until the next lifts off the wall.
+  const between = !queue?.playing && !talking && !!track?.ours ? (playingBefore.current ?? null) : null;
+  const hero = change?.phase === "out" ? change.old : (queue?.playing ?? between);
+  const votable = !!hero && !change && hero.id === queue?.playing?.id;
   const ours = !!track?.ours && !!hero;
+
+  // While the DJ, a jingle or an announcement is on between songs the record shows GuildFM's
+  // logo, so the next song lands on that rather than bringing the last one's cover back.
+  useEffect(() => {
+    if (talking && !queue?.playing && playingBefore.current) playingBefore.current = null;
+  }, [talking, queue?.playing]);
   const position = track
     ? Math.min(
         track.duration,
         track.position + (playback?.status === "playing" ? (performance.now() - receivedAt) / 1000 : 0),
       )
     : 0;
-  const heroArt = bigArt(hero?.track.art_url ?? (ours ? null : (track?.art_url ?? null)));
+  // Going off, the record shows what it had: the last cover, or GuildFM's logo after the DJ.
+  const heroArt =
+    change?.phase === "out"
+      ? bigArt(change.old?.track.art_url ?? null)
+      : bigArt(hero?.track.art_url ?? (ours ? null : (track?.art_url ?? null)));
+  // While GuildFM's own sound is on between songs: who's talking, or what it is.
+  const clip =
+    talking && !hero && playback
+      ? {
+          title:
+            playback.clip_title ??
+            (playback.dj_talking ? "The DJ" : playback.jingle ? "A jingle" : "An announcement"),
+          from: source?.kind === "station" && !playback.announcing ? `On ${source.name}` : "",
+        }
+      : null;
+  const heroTitle = clip?.title ?? hero?.track.title ?? (track?.title || "Nothing on just now");
   const heading = playback?.announcing
     ? "ANNOUNCEMENT"
     : playback?.dj_talking
@@ -361,8 +439,8 @@ export default function Kiosk() {
 
       <section aria-label="Now playing" className={k.hero}>
         <div className={k.heroRow}>
-          {hero && !change ? (
-            <Thumb entry={hero} kind="down" round votes={kiosk?.votes ?? 2} paused={onBreak} flashes={flashes} onVote={vote} />
+          {votable && hero ? (
+            thumbFor(hero, "down", true)
           ) : (
             <span className={`${k.thumb} ${k.round}`} style={{ visibility: "hidden" }} />
           )}
@@ -393,8 +471,8 @@ export default function Kiosk() {
               </span>
             )}
           </div>
-          {hero && !change ? (
-            <Thumb entry={hero} kind="up" round votes={kiosk?.votes ?? 2} paused={onBreak} flashes={flashes} onVote={vote} />
+          {votable && hero ? (
+            thumbFor(hero, "up", true)
           ) : (
             <span className={`${k.thumb} ${k.round}`} style={{ visibility: "hidden" }} />
           )}
@@ -402,11 +480,11 @@ export default function Kiosk() {
         <div
           className={`${k.heroText} ${change?.phase === "out" ? k.textOut : change?.phase === "in" ? k.textIn : ""}`}
         >
-          <span className={k.title} style={{ fontSize: titleSize(hero?.track.title ?? track?.title ?? "") }}>
-            {hero?.track.title ?? (track?.title || "Nothing on just now")}
+          <span className={k.title} style={{ fontSize: titleSize(heroTitle) }}>
+            {heroTitle}
           </span>
           <span className={k.artist}>
-            {hero?.track.artists ?? (track ? track.artist : "Add a song to get it going")}
+            {clip ? clip.from : (hero?.track.artists ?? (track ? track.artist : "Add a song to get it going"))}
           </span>
           {hero && <span className={k.by}>{byLine(hero)}</span>}
         </div>
@@ -431,11 +509,13 @@ export default function Kiosk() {
         <div className={k.wallHead}>
           <h2 className={k.wallTitle}>Up next</h2>
           <span className={k.wallHint}>
-            Tap a thumb to vote. The kiosk gets {kiosk?.votes === 1 ? "one vote" : "two votes"} a song.
+            {wall.length === 0 && source && upcoming.length > 0
+              ? `Coming up from ${source.name}. ${thumbsDownText(source.skip_at)} skips a song.`
+              : `Tap a thumb to vote. The kiosk gets ${kiosk?.votes === 1 ? "one vote" : "two votes"} a song.`}
           </span>
         </div>
         <div className={`${k.wallScroll} ${onBreak ? k.wallDim : ""}`}>
-          {wall.length === 0 ? (
+          {wall.length === 0 && upcoming.length === 0 ? (
             <p className={k.empty}>Nothing's waiting. Tap Add a song to pick the next one.</p>
           ) : (
             <div className={k.grid}>
@@ -447,7 +527,7 @@ export default function Kiosk() {
                 return (
                   <div
                     key={entry.id}
-                    data-card={entry.id}
+                    data-card={cardKey({ entry })}
                     data-track={entry.track.id}
                     className={[
                       k.card,
@@ -496,8 +576,8 @@ export default function Kiosk() {
                         !locked &&
                         !leaving.has(entry.id) && (
                           <div className={k.pills}>
-                            <Thumb entry={entry} kind="up" votes={kiosk?.votes ?? 2} paused={onBreak} flashes={flashes} onVote={vote} />
-                            <Thumb entry={entry} kind="down" votes={kiosk?.votes ?? 2} paused={onBreak} flashes={flashes} onVote={vote} />
+                            {thumbFor(entry, "up")}
+                            {thumbFor(entry, "down")}
                           </div>
                         )
                       )}
@@ -512,6 +592,53 @@ export default function Kiosk() {
                   </div>
                 );
               })}
+              {source &&
+                upcoming.map((song, index) => {
+                  // Where the requests end, a bracket frames the first of what comes after.
+                  const first = index === 0 && wall.length > 0;
+                  return (
+                    <div
+                      key={cardKey({ song })}
+                      data-card={cardKey({ song })}
+                      data-track={song.track.id}
+                      className={[
+                        k.card,
+                        k.cardUpcoming,
+                        flight?.kind === "next" && queue?.playing?.track.id === song.track.id ? k.cardLifted : "",
+                      ].join(" ")}
+                    >
+                      {first && <span aria-hidden="true" className={k.bracket} />}
+                      <div className={k.cover}>
+                        {song.track.art_url && <img src={bigArt(song.track.art_url) ?? undefined} alt="" />}
+                        <span className={k.place}>{wall.length + index + 1}</span>
+                        <span className={`${k.mark} ${k.markSource}`}>
+                          {source.kind === "station" ? "RADIO" : "PLAYLIST"}
+                        </span>
+                        <div className={k.pills}>
+                          <span aria-hidden="true" className={k.pillGap} />
+                          <Thumb
+                            title={song.track.title}
+                            card={cardKey({ song })}
+                            kind="down"
+                            count={song.down}
+                            mine={song.kiosk_down}
+                            votes={kiosk?.votes ?? 2}
+                            paused={onBreak}
+                            flashes={flashes}
+                            onTap={(event) => thumbDown(song, event)}
+                          />
+                        </div>
+                      </div>
+                      <div className={k.cardText}>
+                        <span className={k.cardTitle}>{song.track.title}</span>
+                        <span className={k.cardArtist}>{song.track.artists}</span>
+                        <span className={`${k.cardBy} ${first ? k.cardByThen : ""}`}>
+                          {first ? `Then from ${source.name}` : `From ${source.name}`}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
@@ -636,19 +763,21 @@ function WholeCover({ art, style }: { art: string; style?: CSSProperties }) {
 }
 
 type ThumbProps = {
-  entry: QueueEntry;
+  title: string;
+  card: string; // the card's key, for its "+1"s
   kind: "up" | "down";
+  count: number; // thumbs that way so far, from everyone
+  mine: number; // how many of them the kiosk gave
   round?: boolean;
   votes: number;
   paused: boolean;
   flashes: Flash[];
-  onVote: (entry: QueueEntry, value: 1 | -1, event: MouseEvent<HTMLButtonElement>) => void;
+  onTap: (event: MouseEvent<HTMLButtonElement>) => void;
 };
 
 /** A thumb the kiosk can tap up to `votes` times on a song. Its dots are the taps it has left. */
-function Thumb({ entry, kind, round, votes, paused, flashes, onVote }: ThumbProps) {
+function Thumb({ title, card, kind, count, mine, round, votes, paused, flashes, onTap }: ThumbProps) {
   const up = kind === "up";
-  const mine = up ? entry.kiosk_up : entry.kiosk_down;
   const spent = mine >= votes;
   const word = up ? "thumbs up" : "thumbs down";
   const leftVotes = votes - mine;
@@ -656,11 +785,11 @@ function Thumb({ entry, kind, round, votes, paused, flashes, onVote }: ThumbProp
     <button
       type="button"
       disabled={spent || paused}
-      onClick={(event) => onVote(entry, up ? 1 : -1, event)}
+      onClick={onTap}
       aria-label={
         spent
-          ? `The kiosk has given ${entry.track.title} both its ${word}`
-          : `Give ${entry.track.title} a ${up ? "thumbs up" : "thumbs down"}, ${up ? entry.up : entry.down} so far. The kiosk has ${leftVotes} ${leftVotes === 1 ? "vote" : "votes"} left on it`
+          ? `The kiosk has given ${title} both its ${word}`
+          : `Give ${title} a ${word}, ${count} so far. The kiosk has ${leftVotes} ${leftVotes === 1 ? "vote" : "votes"} left on it`
       }
       className={[
         k.thumb,
@@ -672,14 +801,14 @@ function Thumb({ entry, kind, round, votes, paused, flashes, onVote }: ThumbProp
       ].join(" ")}
     >
       <Icon name={up ? "thumbUp" : "thumbDown"} filled={mine > 0} strokeWidth={round ? 1.8 : 2} />
-      <span className={k.count}>{up ? entry.up : entry.down}</span>
+      <span className={k.count}>{count}</span>
       <span className={k.pips}>
         {Array.from({ length: votes }, (_, index) => (
           <span key={index} className={`${k.pip} ${index >= votes - mine ? k.pipUsed : ""}`} />
         ))}
       </span>
       {flashes
-        .filter((flash) => flash.entry === entry.id && flash.kind === kind)
+        .filter((flash) => flash.card === card && flash.kind === kind)
         .map((flash) => (
           <span key={flash.id} className={`${k.plusOne} ${up ? k.plusUp : k.plusDown}`}>
             +1

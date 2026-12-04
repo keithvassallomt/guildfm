@@ -486,6 +486,9 @@ class SourceState(Base):
     # Tracks thumbed down enough to skip this time round, and who thumbed them down.
     skipped: Mapped[list[str]] = mapped_column(JSON, default=list)
     downvotes: Mapped[dict[str, list[int]]] = mapped_column(JSON, default=dict)
+    # The kiosk's thumbs down by track: each tap counts, up to kiosk.VOTES, where a person counts
+    # once. Counted with the people above.
+    kiosk_downvotes: Mapped[dict[str, int]] = mapped_column(JSON, default=dict)
     # A line-up that's on: it puts its slots' stations and playlists on by the clock, as the
     # station or playlist above.
     lineup_id: Mapped[int | None] = mapped_column(

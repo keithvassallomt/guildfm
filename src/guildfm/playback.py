@@ -34,6 +34,7 @@ from guildfm.speakers import (
     SpeakersRefused,
     SpeakersUnavailable,
     SpeakerSystem,
+    item_title,
     track_key,
 )
 
@@ -170,6 +171,9 @@ class PlaybackController:
         self.announcing = False
         self.dj_talking = False
         self.jingle = False
+        # Who or what that is, when the announcer plays it straight away: the DJ's name, a talk
+        # show's or jingle's title. One lined up in the queue carries it as its track title.
+        self.clip_title: str | None = None
         # Playing in browsers instead of on the speakers (monitor mode).
         self.monitoring = False
 
@@ -571,6 +575,11 @@ class PlaybackController:
         snapshot = self._snapshot
         track = snapshot.track if snapshot else None
         clip = self._clips.get(self.current_key or "")
+        lined_up = (
+            next((item for item in self._items if item.key == self.current_key), None)
+            if clip
+            else None
+        )
         return {
             "status": self.status.value,
             "error": self._error,
@@ -595,6 +604,8 @@ class PlaybackController:
             "announcing": self.announcing or (clip is not None and clip[0] == "announcement"),
             "dj_talking": self.dj_talking or (clip is not None and clip[0] == "dj"),
             "jingle": self.jingle or (clip is not None and clip[0] == "jingle"),
+            # Who's talking or what's playing, for screens that show it in place of a song.
+            "clip_title": self.clip_title or (item_title(lined_up) if lined_up else None),
             "group_volume": snapshot.group_volume if snapshot else None,
             "rooms": [asdict(room) for room in self._rooms],
             "hours": self.hours,

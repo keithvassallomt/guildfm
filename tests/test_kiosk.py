@@ -129,6 +129,57 @@ def test_the_kiosk_counts_as_two_voters_at_most(client: TestClient, kiosk) -> No
     assert (song["up"], song["score"], song["kiosk_up"]) == (3, 3, 0)
 
 
+def playlist_on(client: TestClient, songs: list[str]) -> None:
+    """An admin puts a playlist on to fill the gaps between requests. Leaves the client signed in
+    as the kiosk."""
+    sign_in(client, *ADMIN)
+    playlist = client.post("/api/playlists", json={"name": "Fridays"}).json()
+    for song in songs:
+        client.post(
+            f"/api/playlists/{playlist['id']}/tracks", json={"track_id": spotify_id(song)}
+        ).raise_for_status()
+    client.post(f"/api/playlists/{playlist['id']}/play").raise_for_status()
+    sign_in(client, *KIOSK)
+
+
+def thumb_down(client: TestClient, name: str, down: bool = True):
+    return client.post("/api/source/vote", json={"track_id": spotify_id(name), "down": down})
+
+
+def upcoming(client: TestClient, title: str) -> dict:
+    return next(u for u in queue(client)["source"]["upcoming"] if u["track"]["title"] == title)
+
+
+def test_the_kiosk_thumbs_down_upcoming_songs_twice_at_most(client: TestClient, kiosk) -> None:
+    playlist_on(client, ["fm1", "fm2", "fm3"])
+    assert thumb_down(client, "fm2").json() == {"skipped": False}
+    thumb_down(client, "fm2").raise_for_status()
+    song = upcoming(client, "Song 2")
+    assert (song["down"], song["kiosk_down"], song["my_down"]) == (2, 2, False)
+    third = thumb_down(client, "fm2")
+    assert third.status_code == 409
+    assert third.json()["detail"] == "The kiosk has given that song both its thumbs down."
+    assert thumb_down(client, "fm2", down=False).status_code == 409  # it can't take one back
+
+    # Counted with everyone's: one more thumbs down from someone skips it.
+    sign_in(client, "user", PASSWORD)
+    song = upcoming(client, "Song 2")
+    assert (song["down"], song["kiosk_down"]) == (2, 0)
+    assert thumb_down(client, "fm2").json() == {"skipped": True}
+    still_coming = [u["track"]["title"] for u in queue(client)["source"]["upcoming"]]
+    assert still_coming == ["Song 1", "Song 3"]
+
+
+def test_the_kiosk_cant_thumb_down_upcoming_songs_on_a_break(client: TestClient, kiosk) -> None:
+    playlist_on(client, ["fm1", "fm2", "fm3"])
+    for number in range(4, 12):
+        request(client, f"fm{number}").raise_for_status()
+    assert queue(client)["kiosk"]["break_until"]
+    on_break = thumb_down(client, "fm3")
+    assert on_break.status_code == 409
+    assert on_break.json()["detail"].startswith("The kiosk is on a break.")
+
+
 def test_the_kiosk_cant_take_out_a_request_on_its_own(client: TestClient, kiosk) -> None:
     sign_in(client, "user", PASSWORD)
     request(client, "fm1")
@@ -191,8 +242,6 @@ def test_what_the_kiosk_cant_do(client: TestClient, kiosk) -> None:
     assert client.post(f"/api/queue/{song['id']}/move", json={"position": 1}).status_code == 403
     album = client.post("/api/queue/albums", json={"album_id": spotify_id("tusk")})
     assert album.status_code == 403
-    thumb = client.post("/api/source/vote", json={"track_id": spotify_id("fm2"), "down": True})
-    assert thumb.status_code == 403
     assert client.patch("/api/settings", json={"kiosk_places": 30}).status_code == 403
     assert client.post("/api/playback/skip").status_code == 403
 

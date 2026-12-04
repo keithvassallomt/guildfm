@@ -142,6 +142,7 @@ async def _set_aside(db: AsyncSession) -> None:
             "cursor": source.cursor,
             "skipped": source.skipped,
             "downvotes": source.downvotes,
+            "kiosk_downvotes": source.kiosk_downvotes,
         }
 
 
@@ -167,8 +168,10 @@ async def play_playlist(
                 later = random.randint(cursor, len(order)) if playlist.shuffle else len(order)
                 order.insert(later, track_id)
         skipped, downvotes = saved["skipped"], saved["downvotes"]
+        kiosk_downvotes = saved.get("kiosk_downvotes", {})  # set aside before the kiosk voted
     else:
         order, cursor, skipped, downvotes = _order(ids, playlist.shuffle), 0, [], {}
+        kiosk_downvotes = {}
     playlist.resume = None
     source = await db.merge(
         SourceState(
@@ -179,6 +182,7 @@ async def play_playlist(
             cursor=cursor,
             skipped=skipped,
             downvotes=downvotes,
+            kiosk_downvotes=kiosk_downvotes,
             lineup_id=lineup_id,
             dj_memory=None,
         )
@@ -202,6 +206,7 @@ def _empty(
         cursor=0,
         skipped=[],
         downvotes={},
+        kiosk_downvotes={},
         dj_memory=None,
     )
 
@@ -318,6 +323,7 @@ async def take_next(db: AsyncSession, queued: set[str], *, restart: bool) -> str
                 source.playlist.shuffle,
             )
             source.cursor, source.skipped, source.downvotes = 0, [], {}
+            source.kiosk_downvotes = {}
             continue
         break
     if in_lineup:
@@ -342,7 +348,7 @@ async def thumb_down(
     else:
         voters.discard(user_id)
     source.downvotes = {**source.downvotes, track_id: sorted(voters)}
-    skipped = len(voters) >= -threshold
+    skipped = len(voters) + source.kiosk_downvotes.get(track_id, 0) >= -threshold
     if skipped and track_id not in source.skipped:
         source.skipped = [*source.skipped, track_id]
     await db.commit()

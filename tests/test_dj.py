@@ -120,13 +120,16 @@ def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None
     assert "<dc:title>Della</dc:title>" in line.metadata
     speakers.song_ends()
     read_speakers(client)
-    assert client.get("/api/playback").json()["dj_talking"] is True
+    state = client.get("/api/playback").json()
+    # Who's talking, for the kiosk to show while the record shows GuildFM's logo.
+    assert (state["dj_talking"], state["clip_title"]) == (True, "Della")
     speakers.song_ends()
     read_speakers(client)
     # Once it has played, it comes back out, so Previous goes back to Song 1.
     assert speakers.queue == [song_1, song_2]
     assert (speakers.position, speakers.transport) == (2, "PLAYING")
-    assert client.get("/api/playback").json()["dj_talking"] is False
+    state = client.get("/api/playback").json()
+    assert (state["dj_talking"], state["clip_title"]) == (False, None)
     assert client.get("/api/queue").json()["playing"]["track"]["title"] == "Song 2"
     assert speakers.clips == []
     # The DJ isn't an announcement, so it stays out of the announcements log.

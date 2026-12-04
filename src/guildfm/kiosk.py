@@ -4,7 +4,8 @@ It counts as one person when requests take turns, and has no request cap. It has
 instead (a setting): each request takes one, and one that starts playing or leaves the queue
 gives it back. Taking the last starts a break (a setting) when it can't add or vote; after it,
 every place is free again. A request can be taken back for UNDO_SECONDS after it's added, and
-nothing else can be removed. Each tap on a thumb is a vote, up to VOTES each way on a song.
+nothing else can be removed. Each tap on a thumb is a vote, up to VOTES each way on a song, and
+up to VOTES thumbs down on each of the playlist's or station's upcoming songs.
 """
 
 from dataclasses import dataclass
@@ -14,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from guildfm.models import EntryState, KioskVote, QueueEntry, Role, User
+from guildfm.playlists import current_source
 from guildfm.prefs import get_pref
 
 # The most the kiosk counts for each way on one song: one short of the thumbs-down limit of 3,
@@ -104,6 +106,24 @@ async def vote(db: AsyncSession, kiosk: User, entry_id: int, value: int) -> None
         if row.down >= VOTES:
             raise HTTPException(409, "The kiosk has given that song both its thumbs down.")
         row.down += 1
+
+
+async def thumb_down_upcoming(db: AsyncSession, track_id: str, threshold: int) -> bool:
+    """One more thumbs down from the kiosk on one of the playlist's or station's upcoming
+    songs, up to VOTES, counted with everyone's. True when that's enough to skip it this time
+    round."""
+    source = await current_source(db)
+    if source is None or track_id not in source.order[source.cursor :]:
+        raise HTTPException(409, "That song isn't coming up any more.")
+    taps = source.kiosk_downvotes.get(track_id, 0)
+    if taps >= VOTES:
+        raise HTTPException(409, "The kiosk has given that song both its thumbs down.")
+    source.kiosk_downvotes = {**source.kiosk_downvotes, track_id: taps + 1}
+    skipped = len(source.downvotes.get(track_id, [])) + taps + 1 >= -threshold
+    if skipped and track_id not in source.skipped:
+        source.skipped = [*source.skipped, track_id]
+    await db.commit()
+    return skipped
 
 
 async def votes_of(db: AsyncSession, kiosk: User) -> dict[int, tuple[int, int]]:

@@ -72,8 +72,9 @@ class ActivityOut(BaseModel):
 
 class UpcomingOut(BaseModel):
     track: TrackOut
-    down: int  # thumbs down so far
+    down: int  # thumbs down so far, the kiosk's included
     my_down: bool
+    kiosk_down: int = 0  # for the kiosk: how many of those are its own taps
 
 
 class SourceOut(BaseModel):
@@ -162,8 +163,10 @@ async def view(db: AsyncSession, viewer: User, queue: QueueEngine) -> QueueOut:
             upcoming=[
                 UpcomingOut(
                     track=TrackOut.of(found[track_id]),
-                    down=len(source.downvotes.get(track_id, [])),
+                    down=len(source.downvotes.get(track_id, []))
+                    + source.kiosk_downvotes.get(track_id, 0),
                     my_down=viewer.id in source.downvotes.get(track_id, []),
+                    kiosk_down=source.kiosk_downvotes.get(track_id, 0) if is_kiosk else 0,
                 )
                 for track_id in upcoming
                 if track_id in found

@@ -444,6 +444,7 @@ class Announcer:
                 controller.announcing = not spoken.dj
                 controller.dj_talking = spoken.dj and not spoken.jingle
                 controller.jingle = spoken.jingle
+                controller.clip_title = spoken.title
                 await controller.publish()
                 url = self._url(address, spoken)
                 uids = [room["uid"] for room in spoken.rooms] if spoken.rooms else None
@@ -456,6 +457,7 @@ class Announcer:
                 results.append((spoken, None))
         finally:
             controller.announcing = controller.dj_talking = controller.jingle = False
+            controller.clip_title = None
             await controller.publish()
             await self._record(results)
 

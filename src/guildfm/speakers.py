@@ -6,13 +6,14 @@ it in a worker thread, one call at a time.
 
 import contextlib
 import json
+import re
 import socket
 import ssl
 import threading
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Protocol
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, unescape
 
 import soco
 from soco import SoCo
@@ -139,6 +140,15 @@ def clip_item(
         f'<res protocolInfo="http-get:*:audio/mpeg:*">{escape(url)}</res></item>'
     )
     return QueueItem(uri=url, metadata=_DIDL.format(item=item), seconds=seconds)
+
+
+_TITLE = re.compile(r"<dc:title>(.*?)</dc:title>")
+
+
+def item_title(item: QueueItem) -> str | None:
+    """The title clip_item gave an MP3 (the DJ's name, say), or None for one with none."""
+    found = _TITLE.search(item.metadata)
+    return unescape(found.group(1)) if found and found.group(1) else None
 
 
 class SpeakerSystem(Protocol):

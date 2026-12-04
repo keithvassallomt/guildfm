@@ -488,7 +488,8 @@ def test_all_talk_talks_on_and_still_plays_requests(
     read_all(client)
     (talk,) = speakers.queue
     assert "/media/speech/" in talk.uri
-    assert client.get("/api/playback").json()["dj_talking"] is True
+    state = client.get("/api/playback").json()
+    assert (state["dj_talking"], state["clip_title"]) == (True, "Guildbert and Debbie")
     told = segments(openai)[0]
     assert "It opens the show" in told
     assert "End by bringing in" not in told

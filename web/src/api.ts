@@ -76,6 +76,9 @@ export type PlaybackState = {
   dj_talking: boolean;
   /** A station is playing a jingle. */
   jingle: boolean;
+  /** Who's talking or what's on, while one of those is: the DJ's name, a talk show's hosts or a
+   * jingle's title. Null for an announcement, or when none is on. */
+  clip_title: string | null;
   group_volume: number | null;
   rooms: Room[];
   hours: PlaybackHours | null;
@@ -260,11 +263,15 @@ export type Favourite = { track: SearchTrack; queued: boolean; playing: boolean 
 /** A whole album queued by a curator or admin, and how many of its songs went in. */
 export type AlbumQueued = { queue: QueueState; added: number };
 
+/** One of the playlist's or station's upcoming songs. `down` includes the kiosk's thumbs, and
+ * `kiosk_down` is how many of them are its own, for the kiosk (0 for everyone else). */
+export type Upcoming = { track: SearchTrack; down: number; my_down: boolean; kiosk_down: number };
+
 export type QueueSource = {
   kind: "playlist" | "station";
   id: number;
   name: string;
-  upcoming: { track: SearchTrack; down: number; my_down: boolean }[];
+  upcoming: Upcoming[];
   /** Thumbs down needed to skip one of the upcoming songs. */
   skip_at: number;
 };

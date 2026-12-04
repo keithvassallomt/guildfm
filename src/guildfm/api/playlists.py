@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from guildfm import kiosk
 from guildfm.api.schemas import TrackOut
 from guildfm.api.search import AlbumOut
 from guildfm.auth import require
@@ -330,14 +331,20 @@ class ThumbIn(BaseModel):
 
 @router.post("/source/vote")
 async def thumb(body: ThumbIn, user: Voter, request: Request, db: Db) -> dict:
-    """A thumbs down on one of the playlist's or station's upcoming songs."""
-    if is_kiosk(user):
-        raise HTTPException(403, "The kiosk only votes on requests and the song that's playing.")
+    """A thumbs down on one of the playlist's or station's upcoming songs. At the kiosk, each
+    tap is another, up to kiosk.VOTES on a song, and none can be taken back."""
+    at_kiosk = is_kiosk(user)
+    if at_kiosk and not body.down:
+        raise HTTPException(409, "The kiosk can't take a vote back.")
     async with engine(request).lock:
         if await current_source(db) is None:
             raise HTTPException(409, "Nothing is filling the gaps between requests.")
         threshold = await get_pref(db, "downvote_threshold")
-        skipped = await thumb_down(db, body.track_id, user.id, body.down, threshold)
+        if at_kiosk:
+            await kiosk.check_not_on_break(db, user, time.time())
+            skipped = await kiosk.thumb_down_upcoming(db, body.track_id, threshold)
+        else:
+            skipped = await thumb_down(db, body.track_id, user.id, body.down, threshold)
     if skipped:
         track = await db.get(Track, body.track_id)
         engine(request).note(
