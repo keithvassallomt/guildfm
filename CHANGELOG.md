@@ -7,6 +7,21 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-04
+
+### Added
+
+- Every DJ has a face: an avatar painted by the AI, all in the same style so they look like a
+  set, from their personality and a new, optional Look in their details. It shows on their card,
+  on the station's page, and on Now Playing while they talk, with a talk show's hosts side by
+  side. Paint another in a DJ's details paints a new one from the look there. Clive and Bev, the
+  stand-ins, have faces of their own.
+
+### Changed
+
+- While the DJ talks, Now Playing says who's talking, such as "Guildbert is talking", instead of
+  "The DJ is talking".
+
 ## [0.3.5] - 2026-12-04
 
 ### Added
