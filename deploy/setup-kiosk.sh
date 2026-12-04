@@ -234,14 +234,20 @@ EOF
 
 echo "== The screen's HDMI port always counts as connected"
 # Monitors in standby, as the office's is outside the hours, tell the Pi they've been unplugged
-# and then plugged back in, and labwc crashed setting the screen up again. The port the screen
-# is on (bit 1 for HDMI 0, 2 for HDMI 1) is set now and from the next start.
-PORT=1
-for status in /sys/class/drm/card*-HDMI-A-2/status; do
-	[ "$(cat "$status" 2> /dev/null)" = connected ] && PORT=2
-done
-echo "$PORT" | sudo tee /sys/module/vc4/parameters/force_hotplug > /dev/null
+# and then plugged back in, and labwc crashed setting the screen up again. Only the port the
+# screen is on (bit 1 for HDMI 0, 2 for HDMI 1) may count as connected: a forced port with nothing
+# on it becomes a made-up 1024x768 screen beside the real one, which takes Chromium and stops
+# kanshi turning anything. "Connected" can't tell, since forcing a port fakes it, so the screen is
+# the port with a monitor answering on it (its EDID). If the cable moves, run this again.
 CMDLINE=/boot/firmware/cmdline.txt
+PORT=$(sed -n 's/.*vc4\.force_hotplug=\([0-9]*\).*/\1/p' "$CMDLINE")
+for n in 1 2; do
+	for edid in /sys/class/drm/card*-HDMI-A-"$n"/edid; do
+		[ "$(head -c 128 "$edid" 2> /dev/null | wc -c)" -gt 0 ] && PORT=$((1 << (n - 1)))
+	done
+done
+PORT=${PORT:-1} # no monitor answering, and none chosen before: HDMI 0
+echo "$PORT" | sudo tee /sys/module/vc4/parameters/force_hotplug > /dev/null
 if grep -q "vc4.force_hotplug=" "$CMDLINE"; then
 	sudo sed -i "s/vc4\.force_hotplug=[0-9]*/vc4.force_hotplug=$PORT/" "$CMDLINE"
 else
