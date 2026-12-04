@@ -19,6 +19,11 @@ def station(client: TestClient, station_id: int) -> dict:
     return client.get(f"/api/stations/{station_id}").json()
 
 
+def covers(openai: FakeOpenAI) -> list[dict]:
+    """The covers OpenAI was asked to paint, leaving out DJs' avatars."""
+    return [image for image in openai.images if image["prompt"].startswith("Square cover art")]
+
+
 def test_a_new_station_gets_a_cover(client: TestClient, openai: FakeOpenAI) -> None:
     sign_in(client, *ADMIN)
     made = make_station(client)
@@ -55,12 +60,12 @@ def test_a_new_description_gets_a_new_cover(client: TestClient, openai: FakeOpen
     body = {"name": "Lunchtime Grooves", "description": "Upbeat soul for the lunch hour."}
     client.put(f"/api/stations/{made['id']}", json=body | {"dj": True, "dj_name": "Della"})
     settle(client)
-    assert len(openai.images) == 1  # the DJ isn't in the picture
+    assert len(covers(openai)) == 1  # the DJ isn't in the picture
 
     client.put(f"/api/stations/{made['id']}", json=body | {"description": "Mellow jazz."})
     settle(client)
-    assert len(openai.images) == 2
-    assert "Mellow jazz." in openai.images[1]["prompt"]
+    assert len(covers(openai)) == 2
+    assert "Mellow jazz." in covers(openai)[1]["prompt"]
     second = station(client, made["id"])["art_url"]
     assert second != first
     assert client.get(first).status_code == 404  # the old one's gone

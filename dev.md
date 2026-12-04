@@ -35,9 +35,9 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 23: Radio One, not Radio Four
 - [x] Stage 24: Request from Now Playing
 - [x] Stage 25: Other ways in
-- [ ] Stage 26: Kiosk
+- [x] Stage 26: Kiosk
 - [x] Stage 27: Stand-ins
-- [ ] Stage 28: Christmas
+- [x] Stage 28: Christmas
 - [x] Stage 29: Fresh pages
 - [ ] Stage 30: DJ avatars
 - [ ] Stage 31: Talk to the DJ
@@ -454,7 +454,7 @@ Goal: a portrait touchscreen in the office where anyone walking past can see wha
 - [x] Up next from the playlist or station (Keith's addition, 2026-12-04): after the requests the wall shows the source's upcoming songs (the queue's `source.upcoming`), toned down, with a RADIO or PLAYLIST chip and only a thumbs down. A bracket frames the first of them where the requests end (Keith's design, on the [kiosk canvas](https://claude.ai/artifact/6Usctd6yV3vEzTLZXuXf3u), row "Office requests, then up next from the station"); with no requests there's no bracket and the hint says where they're from. The kiosk gives them up to two thumbs down, counted with everyone's (`playback_source.kiosk_downvotes`, migration 0030), as the kiosk's rules said on 2026-11-27 but the API had refused. Office favourites on the wall were tried and turned down
 - [x] A smaller record (Keith's pick, 2026-12-04): the label 38rem instead of 48, with the disc, run-out and gold rings to match, a smaller title and tighter gaps, so two whole rows of covers fit on the wall (it held about one and a half)
 - [x] Fixes from its first days in the office (Keith, 2026-12-04): while the DJ talks, the kiosk showed "Nothing on just now", and now shows who's talking (the playback state's new `clip_title`: the DJ's name, a talk show's hosts or a jingle's title) and "On" the station. At a song change the new cover showed on the record for a moment before its flight: between two songs the queue has nothing playing for a moment while the speakers already have the next, and the kiosk fell back to the speakers' cover; the record now keeps the last cover (or GuildFM's logo after the DJ) until the next lifts off the wall
-- [ ] Deploy to office box
+- [x] Deploy to office box (0.3.5, 2026-12-04, with the keyboard up when Add a song opens)
 
 Done when: at the office, on the 22-inch portrait touchscreen, someone can vote and add songs with a tap, sees their song land in the queue taking turns with everyone else's, and the kiosk takes a three-minute break after eight songs.
 
@@ -483,7 +483,7 @@ Goal: GuildFM dresses up for Christmas every December, by itself: red and green,
 - [x] Keith's look at it live (2026-12-01): snow that grew by squashing it reached the corners last, so it hung in mid-air at first. It now grows deeper instead (a shared clock, five times a second for the first minute), starting as a thin layer lying on the edge and round the corners. The line-up's day (On now, Next and the rest) gets snow too: its slots cut off their contents on an inner wrapper now, not the tile
 - [x] A Christmas tree with twinkling lights, a star and snow on its branches, planted on a mound of snow in front of the drift (now solid, not see-through) towards the bottom right, behind the panels. Wider screens only: on a phone the panels would hide it
 - [x] Slower snow (Keith found a minute too short): the panels' snow and the drift build up over five minutes, a quarter after about 40 seconds and three quarters after two and a half minutes (`SETTLE_MS` in SnowCap.tsx)
-- [ ] Deploy to office box
+- [x] Deploy to office box (0.3.2, deployed with 0.3.3 on 2026-12-03)
 
 Done when: in December, GuildFM on a phone and a computer looks like the canvas's A, the snow settles on the panels over the first minute, and the kiosk looks as it always does.
 
@@ -501,13 +501,13 @@ Done when: after a deploy, a tab left open takes the new version by itself, or s
 
 ## Stage 30: DJ avatars
 Goal: every DJ has a face, painted by the AI, that people can change with a hint about how they look. Asked for by Keith on 2026-12-03, for the chat in Stage 31, which needs one for each DJ. The plan is in [chat.md](chat.md) under DJ avatars.
-- [ ] A prototype canvas, shared with Stage 31 ([canvas](https://claude.ai/artifact/1j6cfwFC4J23p2d5YXKckr), made 2026-12-03 with avatars painted in three styles): the DJ's details with the avatar, Look and Paint another, and Now Playing while the DJ talks. Keith picks
-- [ ] Avatars painted by OpenAI's image model, as covers are: a head and shoulders in style B, Painted (gouache, warm lamplight, a plain deep warm background), the same for every DJ, framed for a circle, no words, not looking like anyone real. From the DJ's name and personality and an optional look. Migration 0030 (`djs.art`, `djs.look`)
-- [ ] Painted in the background when a DJ is made, and for DJs from before this at startup. A changed look paints a new one when saved; a changed personality doesn't
-- [ ] The DJ's details, in the station editor and the wizard: the avatar, a Look field (optional, 200 characters) and Paint another, which paints from the form's look, saved or not, and waits for it
-- [ ] Clive and Bev painted once in the same style and kept with GuildFM
-- [ ] Shown on the DJ's cards (the station editor, the wizard, the station's page) and on Now Playing while the DJ talks, in place of GuildFM's logo, a talk station's hosts side by side. Not on the kiosk
-- [ ] Tests, the help (The DJ) and its screenshots, the changelog
+- [x] A prototype canvas, shared with Stage 31 ([canvas](https://claude.ai/artifact/1j6cfwFC4J23p2d5YXKckr), made 2026-12-03 with avatars painted in three styles): the DJ's details with the avatar, Look and Paint another, and Now Playing while the DJ talks. Keith picked B, Painted (2026-12-03); the details and Now Playing had one design each, built as drawn
+- [x] Avatars painted by OpenAI's image model, as covers are: a head and shoulders in style B, Painted (gouache, warm lamplight, a plain deep warm background), the same for every DJ, framed for a circle, no words, not looking like anyone real. From the DJ's name and personality and an optional look (`dj_avatars.py`). Migration 0031, as 0030 went to the kiosk (`djs.look`, `djs.art`, and `djs.art_for`, the look it was painted from, as covers have)
+- [x] Painted in the background when a DJ is made, and for DJs from before this at startup. A changed look paints a new one when saved; a changed personality or name doesn't
+- [x] The DJ's details, in the station editor and the wizard: the avatar, a Look field (optional, 200 characters) and Paint another, which paints from the form's look, saved or not, waits for it and keeps it straight away (`POST /api/djs/{id}/avatar`). A new DJ has no Paint another: they're painted once the station's saved, as there's no DJ to keep it on until then
+- [x] Clive and Bev painted once in the same style and kept with GuildFM: the canvas's, in `web/public/djs`
+- [x] Shown on the DJ's cards (the station editor, the wizard, the station's page) and on Now Playing while the DJ talks, in place of GuildFM's logo, a talk station's hosts side by side, with "On the mic" on a computer and "Guildbert is talking" for "The DJ is talking". The playback state's new `clip_avatars` carries them, a stand-in's while one covers. Not on the kiosk
+- [x] Tests, the help (DJs, Now Playing) and its screenshots (a new `dj-avatar`; the demo's Guildbert and Debbie are the canvas's, Della painted by `fetch.py`), the changelog
 - [ ] Deploy to office box
 
 Done when: every DJ at the office has an avatar, it shows on Now Playing while they talk, and giving a DJ a look and painting another changes it.

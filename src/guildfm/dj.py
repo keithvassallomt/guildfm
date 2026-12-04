@@ -419,7 +419,7 @@ class DJ:
             zone = ZoneInfo(await get_pref(db, "timezone"))
             location = await get_pref(db, "weather_location")
             persona, voice = Persona.of(station), station.voice
-            stand_in = station.host.stand_in
+            stand_in, avatar = station.host.stand_in, station.host.art_url
             every, unit, aware = station.talk_every, station.talk_unit, station.global_awareness
             announcing, station_id = station.announce_requests, station.id
             memory = source.dj_memory or {}
@@ -497,8 +497,17 @@ class DJ:
                 "said": [*said, script][-RECENT_LINES:],
             },
         )
+        if persona.covering:
+            avatar = STAND_INS[stand_in].avatar
         spoken = Spoken(
-            script, clip, None, AnnounceMode.AFTER, dj=True, for_key=key, title=persona.dj
+            script,
+            clip,
+            None,
+            AnnounceMode.AFTER,
+            dj=True,
+            for_key=key,
+            title=persona.dj,
+            avatars=(avatar,) if avatar else (),
         )
         self._announcer.say(spoken)
         return spoken

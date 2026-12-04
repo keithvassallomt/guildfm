@@ -202,6 +202,40 @@
   background: var(--surface-raised);
 }
 
+/* While the DJ talks: their face, or a talk show's hosts side by side, in place of the logo. */
+.faces {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+
+.face {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+}
+
+.onMic {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onMic svg {
+  color: var(--accent);
+}
+
 .nowText {
   min-width: 0;
   display: flex;

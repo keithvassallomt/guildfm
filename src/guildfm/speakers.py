@@ -87,6 +87,8 @@ class QueueItem:
     # How long it lasts, when GuildFM knows. Only monitor mode needs it: the speakers find out
     # for themselves.
     seconds: float | None = field(default=None, compare=False)
+    # For a DJ's clip, the avatars of whoever's talking, for Now Playing while it plays.
+    avatars: tuple[str, ...] = field(default=(), compare=False)
 
     @property
     def key(self) -> str:
@@ -129,7 +131,11 @@ def spotify_item(track_id: str, *, sid: int, sn: int, seconds: float | None = No
 
 
 def clip_item(
-    url: str, title: str, artist: str = "GuildFM", seconds: float | None = None
+    url: str,
+    title: str,
+    artist: str = "GuildFM",
+    seconds: float | None = None,
+    avatars: tuple[str, ...] = (),
 ) -> QueueItem:
     """An MP3 that the speakers fetch from GuildFM, such as the DJ between songs. The title and
     artist are what the Sonos app shows while it plays."""
@@ -139,7 +145,9 @@ def clip_item(
         "<upnp:class>object.item.audioItem.musicTrack</upnp:class>"
         f'<res protocolInfo="http-get:*:audio/mpeg:*">{escape(url)}</res></item>'
     )
-    return QueueItem(uri=url, metadata=_DIDL.format(item=item), seconds=seconds)
+    return QueueItem(
+        uri=url, metadata=_DIDL.format(item=item), seconds=seconds, avatars=tuple(avatars)
+    )
 
 
 _TITLE = re.compile(r"<dc:title>(.*?)</dc:title>")

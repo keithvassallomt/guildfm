@@ -174,6 +174,8 @@ class PlaybackController:
         # Who or what that is, when the announcer plays it straight away: the DJ's name, a talk
         # show's or jingle's title. One lined up in the queue carries it as its track title.
         self.clip_title: str | None = None
+        # The avatars of whoever's talking in it, while the DJ is on: the same way.
+        self.clip_avatars: list[str] = []
         # Playing in browsers instead of on the speakers (monitor mode).
         self.monitoring = False
 
@@ -606,6 +608,8 @@ class PlaybackController:
             "jingle": self.jingle or (clip is not None and clip[0] == "jingle"),
             # Who's talking or what's playing, for screens that show it in place of a song.
             "clip_title": self.clip_title or (item_title(lined_up) if lined_up else None),
+            # Their faces, for Now Playing to show in place of GuildFM's logo.
+            "clip_avatars": self.clip_avatars or (list(lined_up.avatars) if lined_up else []),
             "group_volume": snapshot.group_volume if snapshot else None,
             "rooms": [asdict(room) for room in self._rooms],
             "hours": self.hours,

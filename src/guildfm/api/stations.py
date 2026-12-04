@@ -24,6 +24,7 @@ from guildfm.auth import require
 from guildfm.covers import painted_from
 from guildfm.db import get_session
 from guildfm.dj import voice_instructions
+from guildfm.dj_avatars import needs_painting
 from guildfm.hooks import changed_hooks, hooks_of, next_fresh
 from guildfm.jingles import forget
 from guildfm.models import (
@@ -61,6 +62,7 @@ Personality = Annotated[str, StringConstraints(strip_whitespace=True, max_length
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT)]
 Hook = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 Obsession = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+Look = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 Dynamic = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
 Prompt = Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
 FeatureName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
@@ -96,6 +98,9 @@ class DJIn(BaseModel):
     soft_spots: Hook = ""
     obsession: Obsession = ""
     fresh_hooks: bool = True  # the AI rewrites a hook about monthly
+    # What they look like, for their avatar; None leaves it as it was. A new one paints a new
+    # avatar.
+    look: Look | None = None
 
 
 class StationDJOut(BaseModel):
@@ -104,6 +109,8 @@ class StationDJOut(BaseModel):
     personality: str
     voice: str
     stand_in: StandIn
+    look: str
+    art_url: str | None  # their avatar, once OpenAI has painted one
     pet_peeves: str
     soft_spots: str
     obsession: str
@@ -277,6 +284,8 @@ def dj_out(dj: DJProfile, zone: ZoneInfo, now: float) -> StationDJOut:
         personality=dj.personality,
         voice=dj.voice,
         stand_in=dj.stand_in,
+        look=dj.look,
+        art_url=dj.art_url,
         pet_peeves=dj.pet_peeves,
         soft_spots=dj.soft_spots,
         obsession=dj.obsession,
@@ -355,6 +364,14 @@ async def _apply(db: AsyncSession, station: Station, body: StationIn) -> None:
     station.set_hosts([await _host(db, dj, hooks) for dj in body.hosts()])
 
 
+def _paint_hosts(request: Request, station: Station) -> None:
+    """Avatars for the station's DJs who are new, have none or have a new look, painted in the
+    background."""
+    for dj in station.hosts:
+        if needs_painting(dj):
+            request.app.state.avatars.paint_later(dj.id)
+
+
 async def _host(db: AsyncSession, dj: DJIn, hooks: bool) -> DJProfile:
     """The DJ the form describes: the one it names, with these details, or a new one."""
     host = None
@@ -375,6 +392,8 @@ async def _host(db: AsyncSession, dj: DJIn, hooks: bool) -> DJProfile:
     host.name, host.personality, host.voice = dj.name, dj.personality, dj.voice
     if dj.stand_in is not None:
         host.stand_in = dj.stand_in
+    if dj.look is not None:
+        host.look = dj.look
     if hooks:
         given = hooks_of(dj)
         host.hooks_at, host.old_hooks = changed_hooks(host, given, time.time())
@@ -394,12 +413,14 @@ async def stations(_: Viewer, db: Db) -> list[StationOut]:
 
 @router.post("", status_code=201)
 async def create(body: StationIn, user: Maker, request: Request, db: Db) -> StationOut:
-    """A new station. Its cover is painted in the background, in half a minute or so."""
+    """A new station. Its cover, and any new DJ's avatar, are painted in the background, in
+    half a minute or so."""
     station = Station(created_by=user.id, created_at=time.time())
     await _apply(db, station, body)
     db.add(station)
     await db.commit()
     request.app.state.covers.paint_later(station.id)
+    _paint_hosts(request, station)
     return await _out(db, station)
 
 
@@ -505,6 +526,7 @@ async def change(station_id: int, body: StationIn, _: Maker, request: Request, d
     # A new name or description gets a new cover, unless it was already painted from them.
     if station.art is None or painted_from(station.name, station.description) != painted:
         request.app.state.covers.paint_later(station.id)
+    _paint_hosts(request, station)
     await request.app.state.queue.apply_crossfade()
     await request.app.state.queue.changed()
     return await _out(db, station)

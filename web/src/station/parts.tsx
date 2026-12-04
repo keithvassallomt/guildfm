@@ -100,23 +100,27 @@ export function SwitchRow({ label, hint, checked, className, onChange }: SwitchR
   );
 }
 
-/** A DJ's initial in their colour, with their place on a show or a tick. */
+/** A DJ's avatar, or their initial in their colour until one's painted, with their place on a
+ * show or a tick. */
 export function Avatar({
   dj,
   badge,
   small,
+  large,
 }: {
-  dj: { id: number | null; name: string };
+  dj: { id: number | null; name: string; art_url?: string | null };
   badge?: number | "tick";
   small?: boolean;
+  large?: boolean;
 }) {
   return (
     <span
-      className={`${s.avatar} ${small ? s.small : ""}`}
+      className={`${s.avatar} ${small ? s.small : ""} ${large ? s.large : ""}`}
       style={{ background: djColour(dj) }}
       aria-hidden="true"
     >
       {(dj.name.trim() || "?").charAt(0).toUpperCase()}
+      {dj.art_url && <img src={dj.art_url} alt="" className={s.face} />}
       {badge !== undefined && (
         <span className={s.badge}>{badge === "tick" ? <Icon name="check" size={12} strokeWidth={3.4} /> : badge}</span>
       )}

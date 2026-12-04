@@ -106,7 +106,9 @@ def test_the_weather_is_only_now_and_then_even_on_the_first_line(client, openai,
 
 def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None:
     sign_in(client, *ADMIN)
-    on_air(client, openai)
+    station = on_air(client, openai)
+    client.portal.call(client.app.state.avatars.settle)
+    avatar = client.get(f"/api/stations/{station['id']}").json()["djs"][0]["art_url"]
     openai.line = {"script": "That was Song 1. Here's Song 2."}
     line_up_next(client, speakers)
     voiced = openai.requests[-1]
@@ -121,15 +123,17 @@ def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None
     speakers.song_ends()
     read_speakers(client)
     state = client.get("/api/playback").json()
-    # Who's talking, for the kiosk to show while the record shows GuildFM's logo.
+    # Who's talking, for the kiosk to show while the record shows GuildFM's logo, and their
+    # face, for Now Playing to show in place of it.
     assert (state["dj_talking"], state["clip_title"]) == (True, "Della")
+    assert state["clip_avatars"] == [avatar]
     speakers.song_ends()
     read_speakers(client)
     # Once it has played, it comes back out, so Previous goes back to Song 1.
     assert speakers.queue == [song_1, song_2]
     assert (speakers.position, speakers.transport) == (2, "PLAYING")
     state = client.get("/api/playback").json()
-    assert (state["dj_talking"], state["clip_title"]) == (False, None)
+    assert (state["dj_talking"], state["clip_title"], state["clip_avatars"]) == (False, None, [])
     assert client.get("/api/queue").json()["playing"]["track"]["title"] == "Song 2"
     assert speakers.clips == []
     # The DJ isn't an announcement, so it stays out of the announcements log.
@@ -455,6 +459,12 @@ def test_out_of_elevenlabs_credits_a_stand_in_covers(
     assert "filling in for Della, the usual DJ on Lunchtime Grooves" in told[0]
     assert "Warm northern host." not in told[0]  # Clive is his own person
     assert "[laughs]" not in told[0]  # an OpenAI voice would read audio tags out
+    # With his own face on Now Playing.
+    tick(client)
+    speakers.song_ends()
+    read_speakers(client)
+    state = client.get("/api/playback").json()
+    assert (state["clip_title"], state["clip_avatars"]) == ("Clive", ["/djs/clive.webp"])
 
 
 def test_when_elevenlabs_fails_the_line_is_written_again_for_the_stand_in(

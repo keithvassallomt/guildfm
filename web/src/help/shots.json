@@ -125,20 +125,38 @@
    }
   }
  },
+ "dj-avatar": {
+  "phone": {
+   "curator": {
+    "w": 358,
+    "h": 480,
+    "v": "0c31e3f6",
+    "screen": false
+   }
+  },
+  "desktop": {
+   "curator": {
+    "w": 590,
+    "h": 300,
+    "v": "b5ccf52b",
+    "screen": false
+   }
+  }
+ },
  "dj-form": {
   "phone": {
    "curator": {
     "w": 386,
-    "h": 1098,
-    "v": "8a51f059",
+    "h": 1489,
+    "v": "dc50cf29",
     "screen": false
    }
   },
   "desktop": {
    "curator": {
     "w": 640,
-    "h": 798,
-    "v": "c5525aa0",
+    "h": 1010,
+    "v": "dbe3d79b",
     "screen": false
    }
   }
@@ -148,7 +166,7 @@
    "curator": {
     "w": 358,
     "h": 423,
-    "v": "77ea6352",
+    "v": "ac4fbe38",
     "screen": false
    }
   },
@@ -1258,7 +1276,7 @@
    "curator": {
     "w": 390,
     "h": 844,
-    "v": "528235a1",
+    "v": "8795e83e",
     "screen": true
    }
   },
@@ -1266,7 +1284,7 @@
    "curator": {
     "w": 1280,
     "h": 800,
-    "v": "4fd02697",
+    "v": "4f35b5c7",
     "screen": true
    }
   }
@@ -1492,7 +1510,7 @@
    "curator": {
     "w": 390,
     "h": 844,
-    "v": "2cdca6bc",
+    "v": "4455f601",
     "screen": true
    }
   },
@@ -1500,7 +1518,7 @@
    "curator": {
     "w": 1280,
     "h": 800,
-    "v": "9e9103cd",
+    "v": "b7182d5a",
     "screen": true
    }
   }

@@ -1,15 +1,17 @@
-"""DJs, for the station editor to choose from: each can host any number of stations."""
+"""DJs, for the station editor to choose from: each can host any number of stations. Their
+details are saved with a station (stations.py); another avatar is painted here."""
 
 import time
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from guildfm.api.stations import NextHook
+from guildfm.ai import AIError
+from guildfm.api.stations import Look, NextHook
 from guildfm.auth import require
 from guildfm.db import get_session
 from guildfm.hooks import next_fresh
@@ -33,6 +35,8 @@ class DJOut(BaseModel):
     personality: str
     voice: str
     stand_in: StandIn  # who covers while ElevenLabs is out
+    look: str  # what they look like, for their avatar
+    art_url: str | None  # their avatar, once OpenAI has painted one
     pet_peeves: str
     soft_spots: str
     obsession: str
@@ -68,6 +72,8 @@ async def djs(_: Maker, db: Db) -> list[DJOut]:
             personality=host.personality,
             voice=host.voice,
             stand_in=host.stand_in,
+            look=host.look,
+            art_url=host.art_url,
             pet_peeves=host.pet_peeves,
             soft_spots=host.soft_spots,
             obsession=host.obsession,
@@ -77,3 +83,32 @@ async def djs(_: Maker, db: Db) -> list[DJOut]:
         )
         for host in hosts
     ]
+
+
+class AvatarIn(BaseModel):
+    """What to paint an avatar from: the look in the DJ's details, saved or not."""
+
+    look: Look
+
+
+class AvatarOut(BaseModel):
+    art_url: str | None
+
+
+@router.post("/{dj_id}/avatar")
+async def repaint(
+    dj_id: int, _: Maker, request: Request, db: Db, body: AvatarIn | None = None
+) -> AvatarOut:
+    """Another avatar for the DJ, painted while you wait: half a minute or so. From the look in
+    their details when it's sent, saved or not. Kept straight away, like another cover."""
+    if await db.get(DJProfile, dj_id) is None:
+        raise HTTPException(404, "That DJ doesn't exist any more.")
+    try:
+        painted = await request.app.state.avatars.paint(dj_id, body.look if body else None)
+    except AIError as error:
+        raise HTTPException(502, f"{error} No new avatar this time.") from None
+    if not painted:
+        raise HTTPException(404, "That DJ doesn't exist any more.")
+    db.expire_all()
+    dj = await db.get(DJProfile, dj_id)
+    return AvatarOut(art_url=dj.art_url if dj else None)

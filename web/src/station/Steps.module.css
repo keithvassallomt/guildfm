@@ -558,6 +558,83 @@ legend.label {
   font-size: 14px;
 }
 
+/* The DJ's details: their avatar, ringed. */
+.large {
+  width: 148px;
+  height: 148px;
+  font-size: 56px;
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 6px var(--line-strong);
+}
+
+/* Their painted face, over the initial. */
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* The DJ's avatar, the look it's painted from, and Paint another. */
+.portrait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 28px;
+}
+
+.portraitPicture {
+  position: relative;
+  flex-shrink: 0;
+  margin: 6px;
+}
+
+.painting {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.portraitText {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .badge {
   position: absolute;
   right: -5px;

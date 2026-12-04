@@ -35,6 +35,8 @@ export function DJStep({ draft, place, change, voices, known, stationId, onError
   const talk = draft.kind === "talk";
   const [editing, setEditing] = useState<Editing | null>(null);
   const [full, setFull] = useState(false);
+  // Avatars painted here, which are kept straight away, by DJ.
+  const [painted, setPainted] = useState<Record<number, string | null>>({});
   const { hear, state } = useHear(onError);
   const picked = hostsOf(draft);
 
@@ -49,7 +51,7 @@ export function DJStep({ draft, place, change, voices, known, stationId, onError
     ...known.map((profile) => draft.djs.find((dj) => dj.id === profile.id) ?? asStationDJ(profile)),
     ...draft.djs.filter((dj) => dj.id === null),
     ...draft.spare,
-  ];
+  ].map((dj) => (dj.id !== null && dj.id in painted ? { ...dj, art_url: painted[dj.id] } : dj));
   const placeOf = (dj: StationDJ) => picked.findIndex((p) => keyOf(p) === keyOf(dj));
   const without = (key: string) => ({
     djs: draft.djs.filter((dj) => keyOf(dj) !== key),
@@ -123,6 +125,7 @@ export function DJStep({ draft, place, change, voices, known, stationId, onError
       personality: "",
       voice: talk ? (free ?? "") : "marin",
       stand_in: "male",
+      look: "",
       pet_peeves: "",
       soft_spots: "",
       obsession: "",
@@ -151,6 +154,7 @@ export function DJStep({ draft, place, change, voices, known, stationId, onError
           onDone={done}
           onCancel={() => setEditing(null)}
           onError={onError}
+          onPainted={(id, artUrl) => setPainted((current) => ({ ...current, [id]: artUrl }))}
         />
       </StepBox>
     );

@@ -1,7 +1,7 @@
 """Gathers the demo office's real pieces, once: the songs, artists and albums in cast.py from
 Spotify with their artwork, photos of the invented people, and covers for the stations and
-line-ups, painted by OpenAI as GuildFM would paint them. Uses the keys in .env. Anything already
-gathered is left alone, so running it again only fetches what's new.
+line-ups and avatars for the DJs, painted by OpenAI as GuildFM would paint them. Uses the keys
+in .env. Anything already gathered is left alone, so running it again only fetches what's new.
 
     uv run python -m tools.screenshots.fetch"""
 
@@ -16,16 +16,19 @@ from PIL import Image
 from guildfm.ai import AIClient
 from guildfm.config import get_settings
 from guildfm.covers import prompt as cover_prompt
+from guildfm.dj_avatars import prompt as avatar_prompt
 from guildfm.spotify import API, SpotifyClient
-from tools.screenshots.cast import ALBUMS, ARTISTS, COVERS, DEMO, PEOPLE, SONGS, slug
+from tools.screenshots.cast import ALBUMS, ARTISTS, COVERS, DEMO, DJS, PEOPLE, SONGS, slug
 
 CATALOGUE = DEMO / "catalogue.json"
 ART = DEMO / "art"
 PHOTOS = DEMO / "people"
 PAINTED = DEMO / "covers"
+FACES = DEMO / "djs"
 ART_SIZE = 400  # sharp enough for the largest cover on Now Playing at twice the pixels
 PHOTO_SIZE = 256  # what GuildFM crops profile photos to
 COVER_SIZE = 512  # sharp in the station editor, the largest place a cover shows
+AVATAR_SIZE = 512  # sharp on Now Playing's large art, the largest place an avatar shows
 
 PHOTO_PROMPT = (
     "A natural, friendly head-and-shoulders photograph of {looks}, looking at the camera. Soft "
@@ -202,11 +205,27 @@ async def paint_covers() -> None:
         await ai.close()
 
 
+async def paint_avatars() -> None:
+    """DJs' avatars from GuildFM's own prompt, so they look like the ones it paints."""
+    ai = painter()
+    try:
+        wanted = [dj for name, dj in DJS.items() if not (FACES / f"{slug(name)}.webp").exists()]
+        faces = await asyncio.gather(
+            *(ai.image(avatar_prompt(dj.name, dj.personality)) for dj in wanted)
+        )
+        for dj, face in zip(wanted, faces, strict=True):
+            square(face, AVATAR_SIZE).save(FACES / f"{slug(dj.name)}.webp", quality=85)
+            print(f"Painted an avatar for {dj.name}")
+    finally:
+        await ai.close()
+
+
 async def main() -> None:
     ART.mkdir(parents=True, exist_ok=True)
     PHOTOS.mkdir(parents=True, exist_ok=True)
     PAINTED.mkdir(parents=True, exist_ok=True)
-    await asyncio.gather(gather_music(), paint_people(), paint_covers())
+    FACES.mkdir(parents=True, exist_ok=True)
+    await asyncio.gather(gather_music(), paint_people(), paint_covers(), paint_avatars())
 
 
 if __name__ == "__main__":

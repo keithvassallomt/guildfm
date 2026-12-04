@@ -41,10 +41,15 @@ async def _station(sessionmaker, ratio: int, hosts: int = 2) -> int:
             personality="Cheeky.",
             voice="elevenlabs:guildbert01",
             pet_peeves="Songs that fade out.",
+            art="guildbert.webp",
             created_at=0,
         )
         debbie = DJProfile(
-            name="Debbie", personality="Bubbly.", voice="elevenlabs:aurora02", created_at=0
+            name="Debbie",
+            personality="Bubbly.",
+            voice="elevenlabs:aurora02",
+            art="debbie.webp",
+            created_at=0,
         )
         station = Station(
             name="The Lunch Break",
@@ -490,6 +495,11 @@ def test_all_talk_talks_on_and_still_plays_requests(
     assert "/media/speech/" in talk.uri
     state = client.get("/api/playback").json()
     assert (state["dj_talking"], state["clip_title"]) == (True, "Guildbert and Debbie")
+    # Both faces, side by side on Now Playing.
+    assert state["clip_avatars"] == [
+        "/media/dj-avatars/guildbert.webp",
+        "/media/dj-avatars/debbie.webp",
+    ]
     told = segments(openai)[0]
     assert "It opens the show" in told
     assert "End by bringing in" not in told

@@ -107,6 +107,7 @@ class Show:
     ratio: int
     log: list[dict[str, Any]]  # the station's last few shows
     features: list[dict[str, str]]  # its own recurring features, in place of banter moves
+    avatars: tuple[str, ...] = ()  # its DJs' faces, for Now Playing while they talk
 
     @classmethod
     def of(cls, station: Station) -> Show:
@@ -121,6 +122,7 @@ class Show:
             station.talk_ratio,
             list(station.talk_log),
             list(station.features or []),
+            tuple(dj.art_url for dj in djs if dj.art_url),
         )
 
     @property
@@ -708,7 +710,14 @@ class TalkShow:
         )
         script = "\n".join(f"{turn.speaker}: {turn.text}" for turn in turns)
         return Spoken(
-            script, clip, None, AnnounceMode.AFTER, dj=True, for_key=key, title=show.title
+            script,
+            clip,
+            None,
+            AnnounceMode.AFTER,
+            dj=True,
+            for_key=key,
+            title=show.title,
+            avatars=show.avatars,
         )
 
     async def skipped(self, key: str | None) -> None:

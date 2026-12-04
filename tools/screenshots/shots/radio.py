@@ -86,6 +86,20 @@ async def dj_form(s: Scene) -> Frame:
     return page.get_by_role("region", name="New DJ")
 
 
+@shot("dj-avatar", ("curator",))
+async def dj_avatar(s: Scene) -> Frame:
+    dialog = await change(s, "Xennials' Delight", "Change the DJ")
+    await dialog.get_by_role("button", name="Change Guildbert").click()
+    avatar = dialog.get_by_role("region", name="Avatar")
+    await avatar.wait_for()
+    await avatar.get_by_label("Look (optional)").fill(
+        "Scruffy brown hair, stubble, a knitted jumper."
+    )
+    await s.settle()
+    await s.ring(avatar.get_by_role("button", name="Paint another"))
+    return avatar
+
+
 @shot("wizard-review", ("curator",))
 async def wizard_review(s: Scene) -> Frame:
     page = s.page

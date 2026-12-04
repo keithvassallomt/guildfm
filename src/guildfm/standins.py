@@ -19,6 +19,8 @@ class StandInDJ:
     name: str
     voice: str  # OpenAI's
     personality: str
+    # Their avatar, painted once in the DJs' style (dj_avatars.py) and kept with the front end.
+    avatar: str
 
 
 STAND_INS = {
@@ -27,12 +29,14 @@ STAND_INS = {
         "cedar",
         "Cheerful and a little flustered: he's covering more shows than usual this week and is "
         "secretly delighted to be on air. Self-deprecating, with a weakness for a bad pun.",
+        "/djs/clive.webp",
     ),
     StandIn.FEMALE: StandInDJ(
         "Bev",
         "marin",
         "Unflappable and dry: she's done every shift in local radio going and takes covering in "
         "her stride. Warm underneath, with a raised eyebrow for most things.",
+        "/djs/bev.webp",
     ),
 }
 

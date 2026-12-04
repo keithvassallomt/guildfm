@@ -11,6 +11,7 @@ from guildfm import __version__
 AVATARS = "avatars"  # the folder for people's photos, inside the media folder
 JINGLES = "jingles"  # the folder for jingles, inside the media folder
 COVERS = "covers"  # the folder for stations' covers, inside the media folder
+DJ_AVATARS = "dj-avatars"  # the folder for DJs' painted faces, inside the media folder
 # The folder for the jingle generator's drafts, inside the media folder. Left out of backups.
 JINGLE_DRAFTS = "jingle-drafts"
 
@@ -211,7 +212,18 @@ class DJProfile(Base):
     fresh_hooks: Mapped[bool] = mapped_column(default=True)
     hooks_at: Mapped[dict[str, float]] = mapped_column(JSON, default=dict)
     old_hooks: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # What they look like, for their avatar: optional, such as "Silver quiff, round glasses".
+    look: Mapped[str] = mapped_column(String(200), default="")
+    # Their avatar's file name in the media folder's dj-avatars, once OpenAI has painted one
+    # (dj_avatars.py).
+    art: Mapped[str | None] = mapped_column(String(64), default=None)
+    # The look it was painted from, as dj_avatars.painted_from has it.
+    art_for: Mapped[str | None] = mapped_column(String(32), default=None)
     created_at: Mapped[float]
+
+    @property
+    def art_url(self) -> str | None:
+        return f"/media/{DJ_AVATARS}/{self.art}" if self.art else None
 
 
 class StationDJ(Base):

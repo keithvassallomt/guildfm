@@ -19,7 +19,7 @@ At the top is the song playing now, with its cover and a line saying where it ca
 - **On air from the radio**: an AI radio station.
 - **On air from the line-up**: a line-up.
 
-While an announcement, the DJ or a jingle is on, GuildFM's logo takes the place of the cover, and the line says which, such as **The DJ is talking**.
+While the DJ is talking, their face takes the place of the cover, with a talk show's hosts side by side, and the line says who, such as **Guildbert is talking**. While an announcement or a jingle is on, GuildFM's logo does, and the line says which.
 
 The bar shows how far through the song it is. The badge at the top right says what the music is doing, such as **On air** or **Paused**. See [When the music stops](topic:when-the-music-stops).
 

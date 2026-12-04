@@ -66,8 +66,9 @@ export function StationPage() {
   useEffect(() => {
     if (generate) navigate(location.pathname, { replace: true, state: null });
   }, [generate, navigate, location.pathname]);
-  // A new cover, or it going on or off air.
+  // A new cover or DJ's avatar, or it going on or off air.
   useLiveEvent("queue", load);
+  useLiveEvent("queue", loadDJs);
 
   if (!station) {
     return (

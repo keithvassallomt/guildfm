@@ -151,6 +151,9 @@ class Spoken:
     for_key: str | None = None
     jingle: bool = False
     title: str | None = None  # what the Sonos app shows while it plays from the queue
+    # The avatars of whoever's talking, for Now Playing: the DJ's, a stand-in's or a talk
+    # show's hosts'.
+    avatars: tuple[str, ...] = ()
 
 
 class Announcer:
@@ -214,7 +217,8 @@ class Announcer:
             address = await controller.own_address()
             url, seconds = self._url(address, spoken), spoken.clip.seconds
             await controller.queue_talk(
-                clip_item(url, spoken.title or "GuildFM", seconds=seconds), start
+                clip_item(url, spoken.title or "GuildFM", seconds=seconds, avatars=spoken.avatars),
+                start,
             )
         except (NotInControl, SpeakersUnavailable, SpeakersRefused) as error:
             log.warning("The talk couldn't go on the speakers: %s", error)
@@ -445,6 +449,7 @@ class Announcer:
                 controller.dj_talking = spoken.dj and not spoken.jingle
                 controller.jingle = spoken.jingle
                 controller.clip_title = spoken.title
+                controller.clip_avatars = list(spoken.avatars)
                 await controller.publish()
                 url = self._url(address, spoken)
                 uids = [room["uid"] for room in spoken.rooms] if spoken.rooms else None
@@ -458,6 +463,7 @@ class Announcer:
         finally:
             controller.announcing = controller.dj_talking = controller.jingle = False
             controller.clip_title = None
+            controller.clip_avatars = []
             await controller.publish()
             await self._record(results)
 
@@ -483,7 +489,9 @@ class Announcer:
             try:
                 if spoken.dj:
                     kind = "jingle" if spoken.jingle else "dj"
-                    item = clip_item(url, spoken.title or "GuildFM", seconds=seconds)
+                    item = clip_item(
+                        url, spoken.title or "GuildFM", seconds=seconds, avatars=spoken.avatars
+                    )
                     await controller.queue_before(item, spoken.for_key, kind)
                 else:
                     item = clip_item(url, "Announcement", seconds=seconds)

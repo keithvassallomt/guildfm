@@ -79,6 +79,9 @@ export type PlaybackState = {
   /** Who's talking or what's on, while one of those is: the DJ's name, a talk show's hosts or a
    * jingle's title. Null for an announcement, or when none is on. */
   clip_title: string | null;
+  /** The faces of whoever's talking while the DJ is on: the DJ's, a stand-in's, or a talk
+   * show's hosts'. Empty when none is on, or none has an avatar yet. */
+  clip_avatars: string[];
   group_volume: number | null;
   rooms: Room[];
   hours: PlaybackHours | null;
@@ -404,6 +407,10 @@ export type DJProfile = Hooks & {
   personality: string;
   voice: string;
   stand_in: StandIn;
+  /** What they look like, for their avatar. */
+  look: string;
+  /** Their avatar, once OpenAI has painted one. */
+  art_url: string | null;
   /** With fresh hooks on. */
   next_hook: NextHook | null;
   /** The stations they host, by name. */
@@ -419,6 +426,10 @@ export type StationDJ = Hooks & {
   voice: string;
   /** Who covers while ElevenLabs is out of credits, for an ElevenLabs voice. */
   stand_in: StandIn;
+  /** What they look like, for their avatar. A new one paints a new avatar when it's saved. */
+  look: string;
+  /** Their avatar, once OpenAI has painted one; not sent back. */
+  art_url?: string | null;
   /** As saved, with fresh hooks on; not sent back. */
   next_hook?: NextHook | null;
 };

@@ -1,12 +1,12 @@
 import { useId, useState } from "react";
-import { type DJProfile, STAND_INS, type StationDJ, VOICES, type Voices } from "../api";
+import { api, type DJProfile, errorText, STAND_INS, type StationDJ, VOICES, type Voices } from "../api";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
 import { isEleven, voiceName } from "../components/useVoices";
 import { listed } from "../pages/announcementText";
 import { elsewhere, freshHooksText, sampleLine } from "./kinds";
-import { Area, hearLabel, SwitchRow, useHear } from "./parts";
+import { Area, Avatar, hearLabel, SwitchRow, useHear } from "./parts";
 import s from "./Steps.module.css";
 
 type Props = {
@@ -28,6 +28,8 @@ type Props = {
   onDone: (dj: StationDJ) => void;
   onCancel: () => void;
   onError: (message: string | null) => void;
+  /** A saved DJ got another avatar, which is kept straight away, like another cover. */
+  onPainted: (id: number, artUrl: string | null) => void;
 };
 
 /** A DJ's name, personality, voice and, for a talk show, hooks: a new DJ, or one changed. Kept
@@ -45,6 +47,7 @@ export function DJForm({
   onDone,
   onCancel,
   onError,
+  onPainted,
 }: Props) {
   const titleId = useId();
   const [dj, setDJ] = useState<StationDJ>(initial);
@@ -81,6 +84,16 @@ export function DJForm({
           {reason}
         </p>
       )}
+
+      <Portrait
+        dj={dj}
+        onLook={(look) => change({ look })}
+        onPainted={(art_url) => {
+          change({ art_url });
+          if (dj.id !== null) onPainted(dj.id, art_url);
+        }}
+        onError={onError}
+      />
 
       <TextField
         label="Name"
@@ -242,11 +255,98 @@ export function DJForm({
               pet_peeves: dj.pet_peeves.trim(),
               soft_spots: dj.soft_spots.trim(),
               obsession: dj.obsession.trim(),
+              look: dj.look.trim(),
             })
           }
         >
           {save}
         </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The DJ's avatar, painted by the AI from their personality and look, and Paint another. A new
+ * DJ is painted once the station's saved. */
+function Portrait({
+  dj,
+  onLook,
+  onPainted,
+  onError,
+}: {
+  dj: StationDJ;
+  onLook: (look: string) => void;
+  onPainted: (artUrl: string | null) => void;
+  onError: (message: string | null) => void;
+}) {
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
+  const [painted, setPainted] = useState(false);
+  const name = dj.name.trim();
+  const their = name ? `${name}'s` : "their";
+
+  const paint = async () => {
+    if (dj.id === null) return;
+    setBusy(true);
+    onError(null);
+    try {
+      const { art_url } = await api<{ art_url: string | null }>("POST", `/djs/${dj.id}/avatar`, {
+        look: dj.look.trim(),
+      });
+      setPainted(true);
+      onPainted(art_url);
+    } catch (caught) {
+      onError(errorText(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={s.portrait} aria-labelledby={titleId}>
+      <div className={s.portraitPicture}>
+        <Avatar dj={dj} large />
+        {busy && (
+          <span className={s.painting}>
+            <span className={s.spinner} aria-hidden="true" />
+            Painting
+          </span>
+        )}
+      </div>
+      <div className={s.portraitText}>
+        <div className={s.field}>
+          <span id={titleId} className={s.label}>
+            Avatar
+          </span>
+          <p className={s.hint}>
+            {dj.id === null
+              ? `Painted when the station's saved, from ${their} personality and the look below.`
+              : `Painted from ${their} personality and the look below. A new look paints a new one when it's saved. A new personality doesn't, so ${name ? `${name} keeps` : "they keep"} this face.`}
+          </p>
+        </div>
+        <TextField
+          label="Look (optional)"
+          value={dj.look}
+          maxLength={200}
+          placeholder="Silver quiff, round glasses, loud shirts."
+          hint="What they look like: age, hair, glasses, clothes. Without one, the AI goes on the name and personality."
+          onChange={(event) => onLook(event.target.value)}
+        />
+        {dj.id !== null && (
+          <div className={s.buttons}>
+            <Button variant="secondary" disabled={busy} onClick={paint}>
+              <Icon name="sparkle" size={16} />
+              {busy ? "Painting, about half a minute..." : dj.art_url ? "Paint another" : "Paint one"}
+            </Button>
+            {!busy && (
+              <span className={s.hint} role={painted ? "status" : undefined}>
+                {painted
+                  ? "Painted from the look above. It's kept already, like a new cover."
+                  : "From the look as it is here, saved or not."}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

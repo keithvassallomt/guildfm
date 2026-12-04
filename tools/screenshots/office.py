@@ -263,8 +263,8 @@ IDEAS = [
 
 
 class DemoOpenAI(FakeOpenAI):
-    """OpenAI for the demo office: the covers fetch.py painted, songs from the catalogue for
-    the stations, DJ lines about the song coming up, and jingle ideas."""
+    """OpenAI for the demo office: the covers and DJs' avatars fetch.py painted, songs from the
+    catalogue for the stations, DJ lines about the song coming up, and jingle ideas."""
 
     def __init__(self, found: dict[str, Any]) -> None:
         super().__init__()
@@ -282,7 +282,14 @@ class DemoOpenAI(FakeOpenAI):
 
     def _image(self, body: dict) -> httpx2.Response:
         named = re.match(r'Square cover art for "(.+?)"', body["prompt"])
-        cover = DEMO / "covers" / f"{slug(named[1])}.webp" if named else None
+        face = re.match(r"Square avatar of (.+?), a radio DJ", body["prompt"])
+        cover = (
+            DEMO / "covers" / f"{slug(named[1])}.webp"
+            if named
+            else DEMO / "djs" / f"{slug(face[1])}.webp"
+            if face
+            else None
+        )
         self.images.append(body)
         if cover is None or not cover.exists():
             return super()._image(body)
@@ -472,6 +479,7 @@ async def seed(app: FastAPI, speakers: DemoSpeakers) -> Office:
         )
         office.lineups[lineup.name] = made["id"]
     await app.state.covers.settle()
+    await app.state.avatars.settle()
     async with sessions() as db:
         office_day = await db.get(Lineup, office.lineups["Office Day"])
         office_day.last_on_at = (MOMENT - timedelta(days=1)).timestamp()

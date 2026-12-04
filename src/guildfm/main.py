@@ -21,6 +21,7 @@ from guildfm.config import Settings, get_settings
 from guildfm.covers import Painter
 from guildfm.db import make_engine, upgrade_to_head
 from guildfm.dj import DJ
+from guildfm.dj_avatars import AvatarPainter
 from guildfm.hooks import FreshHooks
 from guildfm.housekeeping import Housekeeping
 from guildfm.jingles import JinglePlayer
@@ -100,6 +101,10 @@ def create_app(
             app.state.sessionmaker, app.state.ai, settings.data_dir / "media"
         )
         app.state.covers.on_painted.append(app.state.queue.changed)
+        app.state.avatars = AvatarPainter(
+            app.state.sessionmaker, app.state.ai, settings.data_dir / "media"
+        )
+        app.state.avatars.on_painted.append(app.state.queue.changed)
         await app.state.queue.recover()
         await app.state.queue.apply_crossfade()  # as the source asks, from the start
         app.state.schedule = Scheduler(app.state.sessionmaker, app.state.playback, **clock)
@@ -177,6 +182,7 @@ def create_app(
                 app.state.schedule.run(),
                 app.state.announcer.run(),
                 app.state.covers.fill_in(),
+                app.state.avatars.fill_in(),
                 app.state.housekeeping.run(),
                 app.state.monitor_relay.run(),
             )
@@ -193,6 +199,7 @@ def create_app(
         await app.state.dj.close()
         await app.state.talk.close()
         await app.state.covers.close()
+        await app.state.avatars.close()
         await app.state.composer.close()
         await app.state.spotify.close()
         await app.state.speech.close()

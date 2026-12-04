@@ -263,10 +263,15 @@ function NowCard({
   const queued = track?.ours && entry ? entry.track : null;
   const art = queued?.art_url ?? track?.art_url ?? null;
   const live = playback?.status === "playing" && !!track?.ours;
+  // Whoever's talking, with their faces in place of GuildFM's logo.
+  const talker = playback?.dj_talking ? playback.clip_title : null;
+  const faces = playback?.dj_talking ? (playback.clip_avatars ?? []) : [];
   const label = playback?.announcing
     ? "Announcement playing"
     : playback?.dj_talking
-      ? "The DJ is talking"
+      ? talker
+        ? `${talker} ${talker.includes(" and ") ? "are" : "is"} talking`
+        : "The DJ is talking"
       : playback?.jingle
       ? "Jingle playing"
       : !track?.ours
@@ -283,7 +288,19 @@ function NowCard({
       {track ? (
         <>
           <div className={n.nowTop}>
-            {playback && ownClip(playback) ? (
+            {faces.length > 0 ? (
+              <span className={`${n.nowArt} ${n.faces}`}>
+                {faces.map((face) => (
+                  <img key={face} src={face} alt="" className={n.face} />
+                ))}
+                {deck && (
+                  <span className={n.onMic}>
+                    <Icon name="mic" size={16} />
+                    On the mic
+                  </span>
+                )}
+              </span>
+            ) : playback && ownClip(playback) ? (
               <LogoCover className={n.nowArt} />
             ) : art ? (
               <img src={art} alt="" className={n.nowArt} />

@@ -159,7 +159,7 @@ The chat needs a face for each DJ, so DJs get avatars first, as a stage of their
 - Clive and Bev are painted once, in the same style, and kept with GuildFM, since the stand-ins aren't in the database.
 - Shown on the DJ's cards (the station editor, the wizard and the station's page), in the chat, and on Now Playing while the DJ talks, in place of GuildFM's logo, with a talk station's hosts side by side. The kiosk keeps showing the logo.
 - Changing one needs the same permission as editing the DJ (Create stations).
-- Migration 0030: `djs.art` and `djs.look`.
+- Migration 0031 (0030 went to the kiosk): `djs.look`, `djs.art` and `djs.art_for`, the look it was painted from.
 - The prompt the canvas's sample avatars were painted with, to start from: "Square avatar of {name}, a radio DJ. Who they are: {personality}" (then "How they look: {look}" when there is one), then "Show them head and shoulders, facing the viewer, with an expression that fits their personality. Centre them with room round the head, so the picture still works cropped to a circle and shown as small as 28 pixels. Just the person: no headphones, microphones or radios. No text, letters or logos. Not a likeness of any real person or celebrity.", then the style: "Style: a painted portrait in gouache, with visible brushwork and warm lamplight, like the art on a vintage radio station poster. The background is one plain, deep, warm colour."
 
 ## Order of work
