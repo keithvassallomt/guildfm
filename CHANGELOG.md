@@ -20,6 +20,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The kiosk's record is a little smaller, so two whole rows of covers fit on the wall below it.
+- Add a song on the kiosk opens with the keyboard already up, so people can start typing
+  straight away instead of tapping the search box first.
 
 ### Fixed
 

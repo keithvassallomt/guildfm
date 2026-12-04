@@ -23,7 +23,7 @@ type Props = {
 /** The full-screen picker: the office favourites, and search typed on the kiosk's own keyboard. */
 export function Picker({ favourites, playingId, places, warn, onPick, onClose }: Props) {
   const [query, setQuery] = useState("");
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState(true);
   const [found, setFound] = useState<SearchTrack[] | null>(null);
   const [queued, setQueued] = useState<Set<string>>(new Set());
   const idle = useRef<number | undefined>(undefined);
@@ -144,7 +144,9 @@ export function Picker({ favourites, playingId, places, warn, onPick, onClose }:
           <p className={k.empty}>Nothing matches that yet. Try fewer letters, or the artist's name.</p>
         )}
         {!found && term.length < 2 && favourites.length === 0 && (
-          <p className={k.empty}>Search for any song: tap the box above to type.</p>
+          <p className={k.empty}>
+            {typing ? "Search for any song: type it on the keyboard below." : "Search for any song: tap the box above to type."}
+          </p>
         )}
       </div>
 

@@ -22,7 +22,7 @@ It stays signed in, and shows the kiosk's screen from then on. To change how it 
 
 - **The song that's playing**, spinning on a record, with a thumbs up and a thumbs down either side.
 - **Up next**: the queue as a wall of album covers, each with its thumbs. The kiosk's own requests say **Kiosk**. After the requests come the next songs from the playlist or station that's on, a little dimmer, with an orange bracket around the first of them, so it's clear where the requests end.
-- **Add a song**: opens the office favourites (the [Best Voted](topic:best-voted) playlist) and a search, typed on the kiosk's own keyboard.
+- **Add a song**: opens the office favourites (the [Best Voted](topic:best-voted) playlist) and a search, typed on the kiosk's own keyboard, which is already up when the picker opens.
 - **A QR code** for guildfm.com, for anyone who'd rather request from their phone with their own name on it.
 
 ## How it plays fair
