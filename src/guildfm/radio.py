@@ -41,6 +41,8 @@ from guildfm.playlists import best_voted, current_source, tracks_of
 from guildfm.prefs import get_pref
 from guildfm.songs import plain, song_key, song_line
 from guildfm.spotify import SpotifyBusy, SpotifyClient, SpotifyError, SpotifyTrack, remember
+from guildfm.steering import current as current_nudge
+from guildfm.steering import for_picks
 from guildfm.talk import all_talk, talks
 
 log = logging.getLogger(__name__)
@@ -233,10 +235,11 @@ class Taste:
     brief: str
     aware: bool  # global awareness
     idents: tuple[str, ...] = ()  # the kinds of jingle it can play: "system", "station"
+    nudge: str | None = None  # a steer from Talk to the DJ, as steering.for_picks has it
 
     @classmethod
-    def of(cls, station: Station, idents: tuple[str, ...] = ()) -> Taste:
-        return cls(station.name, station.description, station.global_awareness, idents)
+    def of(cls, station: Station, idents: tuple[str, ...] = (), nudge: str | None = None) -> Taste:
+        return cls(station.name, station.description, station.global_awareness, idents, nudge)
 
 
 @dataclass(frozen=True)
@@ -333,7 +336,10 @@ class Radio:
             if station is None:
                 return 0
             idents = kinds(await playable(db, station_id)) if station.jingles else ()
-            taste = Taste.of(station, idents)
+            source = await current_source(db)
+            on = source if source and source.station_id == station_id else None
+            nudge = current_nudge(on, self._clock().timestamp())
+            taste = Taste.of(station, idents, for_picks(nudge) if nudge else None)
         chosen = await self.candidates(taste, BATCH)
         if not chosen:
             log.warning("None of the AI's picks for %s could be played", taste.name)
@@ -521,6 +527,8 @@ class Radio:
             )
         if plays:
             parts.append("Played lately, newest first, to follow on from:\n" + "\n".join(plays))
+        if taste.nudge:
+            parts.append(taste.nudge)
         return "\n\n".join(parts)
 
     @staticmethod

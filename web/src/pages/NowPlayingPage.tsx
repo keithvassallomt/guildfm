@@ -265,7 +265,8 @@ function NowCard({
   const live = playback?.status === "playing" && !!track?.ours;
   // Whoever's talking, with their faces in place of GuildFM's logo.
   const talker = playback?.dj_talking ? playback.clip_title : null;
-  const faces = playback?.dj_talking ? (playback.clip_avatars ?? []) : [];
+  // An announcement asked for in the chat is read by the DJ, with their face too.
+  const faces = playback?.dj_talking || playback?.announcing ? (playback.clip_avatars ?? []) : [];
   const label = playback?.announcing
     ? "Announcement playing"
     : playback?.dj_talking

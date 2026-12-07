@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import {
   type Announcement,
   type AnnouncementLog,
@@ -22,15 +22,37 @@ import {
   describeWhen,
   describeWhere,
 } from "./announcementText";
+import { useWaitingAnnouncements } from "../chat/useWaitingAnnouncements";
+import { ListenerMessagesSection } from "./ListenerMessages";
 import styles from "./Page.module.css";
+import { WaitingSection } from "./WaitingAnnouncements";
 
-/** Scheduled announcements, with their on/off switches, and what played lately. */
+type Tab = "scheduled" | "waiting" | "messages";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "scheduled", label: "Scheduled" },
+  { value: "waiting", label: "Waiting for approval" },
+  { value: "messages", label: "Listener messages" },
+];
+
+/** Announcements, in three tabs: scheduled ones with their on/off switches and what played
+ * lately; those people asked the DJ for, waiting for approval; and the listener messages and
+ * announcements asked for in Talk to the DJ over the last month. */
 export function AnnouncementsPage() {
   const [data, setData] = useState<AnnouncementsState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { show, toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
+  const waiting = useWaitingAnnouncements();
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab");
+  // Straight to any waiting for approval, unless a tab was picked.
+  const tab: Tab = TABS.some((t) => t.value === asked)
+    ? (asked as Tab)
+    : waiting && waiting.length > 0
+      ? "waiting"
+      : "scheduled";
+  const pick = (value: Tab) => setParams({ tab: value }, { replace: true });
 
   const load = useCallback(() => {
     api<AnnouncementsState>("GET", "/announcements")
@@ -92,14 +114,51 @@ export function AnnouncementsPage() {
         </div>
       </header>
 
-      <p className={styles.muted}>
-        Announcements always go before the DJ. They don't play while GuildFM is stopped or
-        outside playback hours.
-      </p>
+      <div role="tablist" aria-label="Announcements" className={a.tabs}>
+        {TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            role="tab"
+            id={`tab-${t.value}`}
+            aria-selected={tab === t.value}
+            aria-controls={`panel-${t.value}`}
+            className={a.tab}
+            onClick={() => pick(t.value)}
+          >
+            {t.label}
+            {t.value === "waiting" && waiting && waiting.length > 0 && (
+              <span className={a.count}>
+                {waiting.length}
+                <span className={a.hidden}> waiting</span>
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {tab === "waiting" && (
+        <div role="tabpanel" id="panel-waiting" aria-labelledby="tab-waiting">
+          {waiting && <WaitingSection waiting={waiting} onDone={show} />}
+        </div>
+      )}
+
+      {tab === "messages" && (
+        <div role="tabpanel" id="panel-messages" aria-labelledby="tab-messages">
+          <ListenerMessagesSection />
+        </div>
+      )}
+
+      {tab === "scheduled" && (
+        <p className={styles.muted}>
+          Announcements always go before the DJ. They don't play while GuildFM is stopped or
+          outside playback hours.
+        </p>
+      )}
       <FormError message={error} />
 
-      {data && (
-        <div className={styles.columns}>
+      {tab === "scheduled" && data && (
+        <div role="tabpanel" id="panel-scheduled" aria-labelledby="tab-scheduled" className={styles.columns}>
           <section className={styles.section} aria-labelledby="scheduled">
             <h2 id="scheduled" className={styles.sectionTitle}>
               Scheduled

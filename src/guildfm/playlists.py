@@ -185,6 +185,7 @@ async def play_playlist(
             kiosk_downvotes=kiosk_downvotes,
             lineup_id=lineup_id,
             dj_memory=None,
+            steering=None,
         )
     )
     await db.commit()
@@ -208,6 +209,7 @@ def _empty(
         downvotes={},
         kiosk_downvotes={},
         dj_memory=None,
+        steering=None,
     )
 
 

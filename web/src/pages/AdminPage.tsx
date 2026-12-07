@@ -6,6 +6,7 @@ import { StatusChip } from "../components/StatusChip";
 import { chipLabel, statusTones } from "../live/status";
 import { usePlayback } from "../live/usePlayback";
 import { useVersion } from "../live/useVersion";
+import { useWaitingAnnouncements } from "../chat/useWaitingAnnouncements";
 import type { Permission } from "../api";
 import admin from "./AdminPage.module.css";
 import styles from "./Page.module.css";
@@ -55,6 +56,7 @@ export function AdminPage() {
   const { can } = useAuth();
   const { state } = usePlayback();
   const version = useVersion();
+  const waiting = useWaitingAnnouncements()?.length ?? 0;
 
   return (
     <div className={`${styles.page} ${styles.narrow}`}>
@@ -81,6 +83,11 @@ export function AdminPage() {
               <span className={admin.linkTitle}>{place.title}</span>
               <span className={admin.linkHint}>{place.hint}</span>
             </span>
+            {place.to === "/admin/announcements" && waiting > 0 && (
+              <span className={admin.count} aria-label={`${waiting} waiting for approval`}>
+                {waiting}
+              </span>
+            )}
             <Icon name="chevronRight" size={18} />
           </Link>
         ))}

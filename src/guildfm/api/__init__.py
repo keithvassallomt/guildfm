@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from guildfm.api import (
     account,
     announcements,
+    chat,
     djs,
     health,
     jingles,
@@ -37,4 +38,5 @@ router.include_router(lineups.router)
 router.include_router(djs.router)
 router.include_router(jingles.router)
 router.include_router(voices.router)
+router.include_router(chat.router)
 router.include_router(status.router)

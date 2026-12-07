@@ -257,6 +257,8 @@ class FakeOpenAI:
         self.picks: list[dict] = []  # songs it suggests for a station
         self.picks_in_turn: list[list[dict]] = []  # for the next few asks, before `picks`
         self.line = {"script": "That was lovely. Here's another."}
+        # The DJ's lines either side of an announcement it reads out.
+        self.frame = {"before": "Quick one for everyone.", "after": "Right, back to the music."}
         self.news = "Nothing notable in music news this week."
         # What its other web searches find, by a word in what it's asked to look for.
         self.found: dict[str, str] = {}
@@ -288,6 +290,14 @@ class FakeOpenAI:
         self.edit_down = False  # editing fails
         self.down = False  # the text model fails
         self.images: list[dict] = []  # covers it's asked to paint
+        # The DJ's answers in the chat, in turn; then the last one again. Each a reply and
+        # actions, as chat.py asks for.
+        self.chats: list[dict] = [{"reply": "Alright! Fancy a song?", "turned_down": False,
+                                   "songs": [], "actions": []}]  # fmt: skip
+        # The DJ's choice from Spotify's results for a request, in turn; then the last again.
+        self.choices: list[dict] = [{"reply": "Done. It's {place}.", "pick": "c1", "cards": []}]
+        self.moderated: list[str] = []  # everything it's asked to moderate
+        self.flag = "nasty"  # moderation flags anything with this in it
         self.images_down = False  # the image model fails
         # What it hears in each jingle it's asked to listen to, in turn; then the last one again.
         self.heard = ["Guild F M!"]
@@ -319,6 +329,8 @@ class FakeOpenAI:
             text = json.dumps({"songs": picks})
         elif name == "dj_line":
             text = json.dumps(self.line)
+        elif name == "dj_announcement":
+            text = json.dumps(self.frame)
         elif name == "name_check":
             text = json.dumps({"verdict": self.names.get(body["input"], "fine")})
         elif name == "show_plan":
@@ -336,6 +348,10 @@ class FakeOpenAI:
         elif name == "dj_hook":
             hook = self.hooks.pop(0) if len(self.hooks) > 1 else self.hooks[0]
             text = json.dumps({"hook": hook})
+        elif name == "dj_chat":
+            text = json.dumps(self.chats.pop(0) if len(self.chats) > 1 else self.chats[0])
+        elif name == "dj_choice":
+            text = json.dumps(self.choices.pop(0) if len(self.choices) > 1 else self.choices[0])
         elif name == "jingle_ideas":
             asked = body["input"].count("Write this one")
             text = json.dumps({"jingles": self.ideas[:asked]})
@@ -370,6 +386,12 @@ class FakeOpenAI:
             return self._answer(json.loads(request.content))
         if request.url.path == "/v1/images/generations":
             return self._image(json.loads(request.content))
+        if request.url.path == "/v1/moderations":
+            text = json.loads(request.content)["input"]
+            self.moderated.append(text)
+            if self.down:
+                return httpx2.Response(500, json={"error": {"message": "nope"}})
+            return httpx2.Response(200, json={"results": [{"flagged": self.flag in text}]})
         if request.url.path == "/v1/audio/transcriptions":
             self.listened += 1
             if self.hearing_down:

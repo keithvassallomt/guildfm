@@ -1,6 +1,6 @@
 """OpenAI's text models, through the Responses API: song picks and DJ lines as JSON that fits a
 schema, and plain text, optionally with a web search, for the music news. Also its image model,
-for stations' covers."""
+for stations' covers, and its moderation model, for what people say to the DJ."""
 
 import base64
 import json
@@ -13,6 +13,8 @@ from guildfm.health import Health
 
 API = "https://api.openai.com/v1/responses"
 IMAGES = "https://api.openai.com/v1/images/generations"
+MODERATIONS = "https://api.openai.com/v1/moderations"
+MODERATION_MODEL = "omni-moderation-latest"  # free
 IMAGE_SECONDS = 180  # painting can take a couple of minutes
 
 
@@ -130,6 +132,15 @@ class AIClient:
         if response.status_code >= 400:
             raise AIError("OpenAI couldn't answer just now.")
         return response
+
+    async def flagged(self, text: str) -> bool:
+        """Whether OpenAI's moderation model flags `text`: hateful, harassing, sexual, violent,
+        self-harm and the like. Raises AIError when it won't say."""
+        response = await self._post(MODERATIONS, {"model": MODERATION_MODEL, "input": text})
+        try:
+            return any(result["flagged"] for result in response.json()["results"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise AIError("OpenAI's moderation didn't answer.") from error
 
     async def text(self, instructions: str, prompt: str, web_search: bool = False) -> str:
         body: dict[str, Any] = {"instructions": instructions, "input": prompt}

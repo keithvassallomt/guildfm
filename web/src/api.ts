@@ -345,6 +345,12 @@ export type SettingsValues = {
   kiosk_places: number;
   kiosk_break_minutes: number;
   kiosk_theme: "dark" | "light";
+  /** Talk to the DJ: whether it's on, and who can chat. */
+  chat_on: boolean;
+  chat_who: "admins" | "curators" | "everyone";
+  /** The DJ takes listener messages to read out on air. */
+  chat_listener_messages: boolean;
+  chat_steer_people: number;
 };
 
 export type SettingsState = {
@@ -756,3 +762,113 @@ export type SystemStatus = {
     count: number;
   }[];
 };
+
+/** Talk to the DJ: who's on air to chat with. */
+export type ChatHost = { id: number; name: string; art_url: string | null };
+
+export type ChatStatus = {
+  /** Talk to the DJ is on, and for them. */
+  can_chat: boolean;
+  on_air: {
+    station: string;
+    /** A talk station: its hosts take turns, and the person can pick one. */
+    talk: boolean;
+    hosts: ChatHost[];
+    /** The host who'd answer next. */
+    answering_id: number;
+    /** Covering for the DJ while ElevenLabs is out. */
+    stand_in: { name: string; art_url: string; for_name: string } | null;
+  } | null;
+  /** The DJ takes listener messages to read out. */
+  listener_messages: boolean;
+};
+
+export type ChatCard = {
+  track: SearchTrack;
+  state: "open" | "playing" | "next" | "mine" | "queued";
+  /** "Playing now", "Up next", "3rd in line", "In the queue", or "". */
+  label: string;
+};
+
+export type ChatMessage = {
+  id: number;
+  kind: "me" | "dj" | "note";
+  text: string;
+  at: string;
+  dj_name: string;
+  dj_art: string | null;
+  cards: ChatCard[];
+  /** What came of it. `undo` on a nudge to the music that's still on, which they can put back. */
+  chip: { text: string; tone: "accent" | "info" | "warn"; undo: boolean } | null;
+  /** An announcement the DJ wrote up, for them to send. */
+  announcement: ChatDraft | null;
+};
+
+/** Where an announcement asked for in the chat has got to. */
+export type AskState = "draft" | "replaced" | "waiting" | "approved" | "read" | "turned_down" | "dropped";
+
+/** An announcement the DJ wrote up in the chat, and what's become of it. */
+export type ChatDraft = {
+  id: number;
+  text: string;
+  state: AskState;
+  /** Why it was turned down or dropped. */
+  why: string;
+  /** Who read it out, or "" for the announcement voice. */
+  read_by: string;
+  read_at: string | null;
+};
+
+/** For admins: an announcement someone asked the DJ for, waiting for approval. */
+export type WaitingAnnouncement = {
+  id: number;
+  /** When they sent it. */
+  at: string;
+  sender: string;
+  role: Role;
+  /** Who they asked. */
+  dj_name: string;
+  /** What they typed. */
+  asked: string;
+  /** The DJ's draft. */
+  text: string;
+};
+
+/** For admins: an announcement asked for in the chat, once sent, or turned down by the DJ. */
+export type AskedAnnouncement = {
+  id: number;
+  at: string;
+  sender: string;
+  asked: string;
+  text: string;
+  state: "waiting" | "approved" | "read" | "turned_down" | "dropped";
+  why: string;
+  /** The admin who approved it or turned it down. */
+  handled_by: string;
+  read_by: string;
+  read_at: string | null;
+};
+
+/** For admins: a listener message sent through Talk to the DJ. */
+export type ListenerMessage = {
+  id: number;
+  at: string;
+  sender: string;
+  /** Whether the DJ says who it's from. */
+  named: boolean;
+  /** What they typed. */
+  text: string;
+  /** What the DJ passes on. */
+  gist: string;
+  station: string;
+  state: "waiting" | "lined_up" | "read" | "dropped" | "turned_down";
+  /** Why it was dropped or turned down. */
+  why: string;
+  dj_name: string;
+  read_at: string | null;
+};
+
+/** For admins: a message to the DJ that was turned down, from someone turned down five times in a day. */
+export type ChatTry = { at: string; sender: string; text: string; why: "moderation" | "off topic" | "reply" };
+
+export type ListenerMessages = { messages: ListenerMessage[]; announcements: AskedAnnouncement[]; tries: ChatTry[] };

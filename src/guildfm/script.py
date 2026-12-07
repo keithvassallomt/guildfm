@@ -174,6 +174,10 @@ class Moment:
     guest: str | None = None  # another DJ dropping in for this segment, as Host.described has them
     # About the song it brings in: its play history, repeat requests and the votes (dj.py).
     remarks: tuple[str, ...] = ()
+    # A listener message for the hosts to react to and pass on, as listener.brief has it.
+    listener: str | None = None
+    # A nudge to the music from Talk to the DJ to own up to, as steering.on_air has it.
+    steer: str | None = None
 
 
 @dataclass(frozen=True)
@@ -325,6 +329,14 @@ def brief(
         parts.append(
             f"Somewhere in this link, within what it's about, {moment.move}: "
             f"{moment.does or does(moment.move, [])}"
+        )
+    if moment.steer:
+        parts.append(moment.steer + " The hosts mention it between them, in character.")
+    if moment.listener:
+        parts.append(
+            moment.listener
+            + " The hosts read it out between them and react to it, in character, as part of "
+            "the conversation."
         )
     if moment.guest:
         parts.append(

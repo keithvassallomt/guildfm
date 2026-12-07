@@ -509,6 +509,9 @@ class SourceState(Base):
     # For a station with a DJ: songs since the DJ last talked, when that was, and where it
     # talked and what it said lately. None until it's first asked, each time the station comes on.
     dj_memory: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+    # For a station: a nudge from Talk to the DJ, and people's asks for one (steering.py), as
+    # {"station_id", "nudge", "asks"}.
+    steering: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
 
     playlist: Mapped[Playlist | None] = relationship(lazy="joined")
     station: Mapped[Station | None] = relationship(lazy="joined")
@@ -673,3 +676,107 @@ class AnnouncementPlay(Base):
     rooms: Mapped[list[str] | None] = mapped_column(JSON, default=None)  # names; None is all
     played_at: Mapped[float] = mapped_column(index=True)
     problem: Mapped[str | None] = mapped_column(String(300), default=None)  # why it didn't play
+
+
+class ChatMessage(Base):
+    """A line in someone's chat with the DJ (chat.py): theirs, the DJ's, or a note such as who's
+    on now. Only today's are kept: the chat starts fresh each day."""
+
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    day: Mapped[str] = mapped_column(String(10))  # the office's date, "2026-12-04"
+    at: Mapped[float]
+    kind: Mapped[str] = mapped_column(String(8))  # "me", "dj" or "note"
+    text: Mapped[str] = mapped_column(String(1000))
+    # Who answered: the DJ, or for a stand-in, the DJ they covered for. Their name and face as
+    # shown, a stand-in's own.
+    dj_id: Mapped[int | None] = mapped_column(
+        ForeignKey("djs.id", ondelete="SET NULL"), default=None
+    )
+    dj_name: Mapped[str] = mapped_column(String(40), default="")
+    dj_art: Mapped[str | None] = mapped_column(String(200), default=None)
+    # Songs offered with a reply, by track id, each with a Request button until it's queued.
+    cards: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # What became of it, such as a request queued, as {"text", "tone"}.
+    chip: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+
+
+class ChatFlag(Base):
+    """A message to the DJ that was turned down: by moderation, as not about GuildFM, or as a
+    trick. Shown to admins with the listener messages, and five in a day earn an hour's break
+    from the chat. Kept 30 days."""
+
+    __tablename__ = "chat_flags"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    at: Mapped[float]
+    text: Mapped[str] = mapped_column(String(1000))
+    why: Mapped[str] = mapped_column(String(16))  # "moderation", "off topic" or "reply"
+
+
+class ListenerMessage(Base):
+    """A shout-out, happy birthday or good morning sent through Talk to the DJ, for the DJ to pass
+    on in their next link (listener.py). Kept 30 days, for admins."""
+
+    __tablename__ = "listener_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    at: Mapped[float] = mapped_column(index=True)
+    text: Mapped[str] = mapped_column(String(1000))  # what they typed
+    gist: Mapped[str] = mapped_column(String(300))  # what to pass on, as the DJ put it
+    sender: Mapped[str] = mapped_column(String(40))  # their name when they sent it
+    named: Mapped[bool]  # whether the DJ says who it's from
+    # The station on air when it was sent: it's dropped if that goes off first.
+    station_id: Mapped[int | None] = mapped_column(
+        ForeignKey("stations.id", ondelete="SET NULL"), default=None
+    )
+    station: Mapped[str] = mapped_column(String(100))  # its name, for admins
+    # "waiting", "lined_up" (in a line that hasn't played yet), "read", "dropped" or
+    # "turned_down".
+    state: Mapped[str] = mapped_column(String(12), default="waiting", index=True)
+    why: Mapped[str] = mapped_column(String(200), default="")  # why it was dropped or turned down
+    # While lined up: the clip it's in, and the song that clip plays before (None at all talk).
+    clip: Mapped[str | None] = mapped_column(String(200), default=None)
+    for_key: Mapped[str | None] = mapped_column(String(300), default=None)
+    dj_name: Mapped[str] = mapped_column(String(100), default="")  # who read it out
+    read_at: Mapped[float | None] = mapped_column(default=None)
+
+
+class AnnouncementRequest(Base):
+    """An announcement someone asked the DJ for in Talk to the DJ (announcement_requests.py):
+    the DJ's draft, then once it's sent, waiting for an admin, approved and read out by the DJ,
+    or turned down. An admin's own goes straight out. Drafts go with the day's chat; the rest
+    are kept 30 days, for admins."""
+
+    __tablename__ = "announcement_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    at: Mapped[float] = mapped_column(index=True)  # when they asked
+    asked: Mapped[str] = mapped_column(String(1000))  # what they typed
+    text: Mapped[str] = mapped_column(String(600))  # the announcement, as the DJ or an admin put it
+    sender: Mapped[str] = mapped_column(String(40))  # their name when they asked
+    # The DJ who took it in the chat, to read it out if they're still on air, and the name they
+    # went by (a stand-in's own).
+    dj_id: Mapped[int | None] = mapped_column(
+        ForeignKey("djs.id", ondelete="SET NULL"), default=None
+    )
+    dj_name: Mapped[str] = mapped_column(String(100), default="")
+    station: Mapped[str] = mapped_column(String(100), default="")  # on air when they asked
+    # "draft", "replaced" (changed before it was sent), "waiting" (for an admin), "approved"
+    # (going on air), "read", "turned_down" or "dropped".
+    state: Mapped[str] = mapped_column(String(12), default="draft", index=True)
+    why: Mapped[str] = mapped_column(String(200), default="")  # why it was turned down or dropped
+    handled_by: Mapped[str] = mapped_column(String(40), default="")  # the admin who approved it
+    sent_at: Mapped[float | None] = mapped_column(default=None)  # sent for approval
+    # The DJ's line in the chat with the draft, while the chat's kept.
+    message_id: Mapped[int | None] = mapped_column(
+        ForeignKey("chat_messages.id", ondelete="SET NULL"), default=None
+    )
+    clip: Mapped[str | None] = mapped_column(String(200), default=None)  # once it's voiced
+    read_by: Mapped[str] = mapped_column(String(100), default="")  # the DJ, or the announcer
+    read_at: Mapped[float | None] = mapped_column(default=None)

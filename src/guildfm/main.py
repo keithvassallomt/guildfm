@@ -14,8 +14,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from guildfm import __version__, api
 from guildfm.accounts import seed_admin
 from guildfm.ai import AIClient
+from guildfm.announcement_requests import AnnouncementRequests
 from guildfm.announcements import Announcer
 from guildfm.awareness import Awareness
+from guildfm.chat import DJChat
 from guildfm.composer import Composer
 from guildfm.config import Settings, get_settings
 from guildfm.covers import Painter
@@ -25,6 +27,7 @@ from guildfm.dj_avatars import AvatarPainter
 from guildfm.hooks import FreshHooks
 from guildfm.housekeeping import Housekeeping
 from guildfm.jingles import JinglePlayer
+from guildfm.listener import Listener
 from guildfm.live import LiveHub, live_socket
 from guildfm.logs import Recent, to_console
 from guildfm.monitor import MonitorRelay, MonitorSystem
@@ -37,6 +40,7 @@ from guildfm.schedule import Scheduler
 from guildfm.speakers import SocoSystem, SpeakerSystem
 from guildfm.speech import SpeechClient
 from guildfm.spotify import SpotifyClient
+from guildfm.steering import Steering
 from guildfm.talkshow import TalkShow
 from guildfm.web import mount_web, send_browsers_to
 
@@ -117,12 +121,15 @@ def create_app(
             loudness=settings.audio_loudness,
         )
         await app.state.composer.recover()
+        app.state.chat = DJChat(app.state, **clock)
+        app.state.steering = Steering(app.state, **clock)
         app.state.housekeeping = Housekeeping(
             app.state.speech,
             settings.data_dir,
             settings.backups,
             app.state.composer,
             fresh_hooks=FreshHooks(app.state.sessionmaker, app.state.ai),
+            chat=app.state.chat,
         )
         app.state.announcer = Announcer(
             app.state.sessionmaker,
@@ -132,6 +139,21 @@ def create_app(
             port=settings.port,
             **clock,
         )
+        # Listener messages from Talk to the DJ, read out in the DJ's next link.
+        app.state.listener = Listener(
+            app.state.sessionmaker, app.state.playback, app.state.live, **clock
+        )
+        app.state.playback.on_track_change.append(app.state.listener.track_changed)
+        # Announcements asked for in Talk to the DJ, read out by the DJ once an admin approves.
+        app.state.announcement_requests = AnnouncementRequests(
+            app.state.sessionmaker,
+            app.state.announcer,
+            app.state.ai,
+            app.state.speech,
+            app.state.live,
+            **clock,
+        )
+        app.state.playback.on_track_change.append(app.state.announcement_requests.track_changed)
         app.state.dj = DJ(
             app.state.sessionmaker,
             app.state.announcer,
@@ -139,6 +161,7 @@ def create_app(
             app.state.speech,
             app.state.awareness,
             **clock,
+            listener=app.state.listener,
         )
         app.state.jingles = JinglePlayer(
             app.state.sessionmaker,
@@ -153,6 +176,7 @@ def create_app(
             app.state.awareness,
             app.state.playback,
             **clock,
+            listener=app.state.listener,
         )
         # The jingle first, so it plays before anything the DJ says in the same pause. A talk
         # station's DJs talk through the talk show instead of the DJ.
@@ -198,6 +222,7 @@ def create_app(
         await app.state.radio.close()
         await app.state.dj.close()
         await app.state.talk.close()
+        await app.state.announcement_requests.close()
         await app.state.covers.close()
         await app.state.avatars.close()
         await app.state.composer.close()

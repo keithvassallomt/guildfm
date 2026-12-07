@@ -6,6 +6,7 @@ saving. Anything a shot needs changed is a phase of the office (see office.PHASE
 
 from tools.screenshots.shots import (  # noqa: F401  (each registers its shots)
     announcements,
+    chat,
     lineups,
     listening,
     music,

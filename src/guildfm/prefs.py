@@ -16,6 +16,9 @@ VOICES = (
 
 QUEUE_RUNS_OUT = ("restart_playlist", "default_station", "ai_pick")
 
+# Who can talk to the DJ, when it's on: admins only, curators and admins, or everyone.
+CHAT_WHO = ("admins", "curators", "everyone")
+
 DEFAULTS: dict[str, Any] = {
     "allow_explicit": False,  # off: hidden from search, refused as requests, kept off stations
     "request_cap": 5,  # requests one person can have in the queue at once
@@ -39,6 +42,12 @@ DEFAULTS: dict[str, Any] = {
     "kiosk_places": 8,  # requests the kiosk can have in before it takes a break
     "kiosk_break_minutes": 3,
     "kiosk_theme": "dark",  # how the kiosk's screen looks: "dark" or "light"
+    # Talk to the DJ (chat.py): off to start with, and then for admins only, until an admin
+    # opens it up.
+    "chat_on": False,
+    "chat_who": "admins",
+    "chat_listener_messages": True,  # listener messages go on air
+    "chat_steer_people": 3,  # people asking for the same nudge, for it to take effect
     # What GuildFM is, for the AI writing system idents in the jingle generator.
     "about": (
         "GuildFM is the office radio. Everyone requests songs and votes on them, and AI stations "

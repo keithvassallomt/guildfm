@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from guildfm.ai import AIClient, AIError, object_schema
 from guildfm.announcements import Announcer, Spoken
 from guildfm.awareness import Awareness, clock_line
+from guildfm.listener import Listener, brief
 from guildfm.models import (
     AnnounceMode,
     DJStyle,
@@ -49,6 +50,7 @@ from guildfm.prefs import get_pref
 from guildfm.queue import in_state, tallies
 from guildfm.speech import Clip, SpeechClient, SpeechError, is_eleven
 from guildfm.standins import STAND_INS, covering, excuse
+from guildfm.steering import owned_up, to_own_up
 from guildfm.talk import talks
 
 log = logging.getLogger(__name__)
@@ -271,10 +273,14 @@ async def write_line(
     *,
     aware: bool,
     votes: Sequence[str] = (),
+    listener: str | None = None,
+    steer: str | None = None,
 ) -> str:
     """What the DJ says before the next song. `said` is what it said the last few times.
     `aware` says whether the context has the weather and the news as well as the time. `votes`
-    is how the office voted, for the DJ to mention now and then."""
+    is how the office voted, for the DJ to mention now and then. `listener` is a listener
+    message to pass on, as listener.brief has it, and `steer` a nudge to the music to own up
+    to, as steering.on_air has it."""
     parts = [context]
     if before:
         parts.append(f"Just played: {before}.")
@@ -293,6 +299,10 @@ async def write_line(
         )
     topics = "the weather, the time or the news" if aware else "the time"
     parts.append(f"Bring up {topics} only now and then, not every time.")
+    if steer:
+        parts.append(steer)
+    if listener:
+        parts.append(listener)
     parts.append(WHERE)
     instructions = INSTRUCTIONS.format(
         dj=persona.dj,
@@ -350,6 +360,7 @@ class DJ:
         awareness: Awareness,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        listener: Listener | None = None,
     ) -> None:
         self._sessions = sessionmaker
         self._announcer = announcer
@@ -357,6 +368,7 @@ class DJ:
         self._speech = speech
         self._awareness = awareness
         self._clock = clock
+        self._listener = listener
         self._tasks: set[asyncio.Task] = set()
 
     async def close(self) -> None:
@@ -424,6 +436,8 @@ class DJ:
             announcing, station_id = station.announce_requests, station.id
             memory = source.dj_memory or {}
             lineup = source.lineup.name if source.lineup else None
+            # A nudge from Talk to the DJ the DJ hasn't owned up to yet.
+            steer = to_own_up(source, self._clock().timestamp())
 
         # Talks on the first song after the station comes on, then as often as it says, and
         # for a request, named or not: for an album queued whole, on its first song only.
@@ -463,11 +477,31 @@ class DJ:
         if note and not requester:
             up_next += f" Why it was picked: {note}"
         said = memory.get("said", [])
+        # A listener message rides along with a line that's due anyway.
+        message = await self._listener.next_for(station_id) if self._listener else None
 
         async def voiced(persona: Persona, voice: str) -> tuple[str, Clip | None]:
-            script = await write_line(
-                self._ai, persona, context, before, up_next, remarks, said, aware=aware, votes=voted
-            )
+            nonlocal message
+
+            async def written() -> str:
+                return await write_line(
+                    self._ai,
+                    persona,
+                    context,
+                    before,
+                    up_next,
+                    remarks,
+                    said,
+                    aware=aware,
+                    votes=voted,
+                    listener=brief(message) if message else None,
+                    steer=steer[0] if steer else None,
+                )
+
+            script = await written()
+            if message and not await self._clean(script, message.id):
+                message = None
+                script = await written()
             if not script:
                 return script, None
             instructions = voice_instructions(persona.dj, persona.personality)
@@ -499,6 +533,10 @@ class DJ:
         )
         if persona.covering:
             avatar = STAND_INS[stand_in].avatar
+        if message and self._listener:
+            await self._listener.lined_up(message.id, clip.media_path, key, persona.dj)
+        if steer:
+            await owned_up(self._sessions, steer[1])
         spoken = Spoken(
             script,
             clip,
@@ -511,6 +549,19 @@ class DJ:
         )
         self._announcer.say(spoken)
         return spoken
+
+    async def _clean(self, script: str, message_id: int) -> bool:
+        """Whether a line with a listener message in it passes moderation, to be read out. A
+        flagged one turns the message down; if moderation won't say, it waits for another link."""
+        try:
+            if not await self._ai.flagged(script):
+                return True
+        except AIError as error:
+            log.warning("Couldn't moderate a line with a listener message, so it waits: %s", error)
+            return False
+        if self._listener:
+            await self._listener.turned_down(message_id, "what the DJ wrote was flagged")
+        return False
 
     async def _eleven_out(self) -> bool:
         """Whether the ElevenLabs account is as good as out of credits, so a stand-in covers

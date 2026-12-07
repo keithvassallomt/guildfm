@@ -316,3 +316,254 @@ button.delete:hover {
   align-self: center;
   color: var(--warn);
 }
+
+/* The page's tabs: Scheduled, Waiting for approval and Listener messages. */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab {
+  min-height: var(--touch);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tab:hover {
+  background: var(--surface);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* How many are waiting for approval: on the tab, and in the navigation. */
+.count {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* An announcement waiting for approval */
+
+.request {
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  gap: 14px;
+}
+
+.requestFrom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.initial {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sender {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.asked {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.asked q {
+  color: var(--text-soft);
+}
+
+.proposed {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.requestActions,
+.decline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.decline {
+  align-items: flex-end;
+}
+
+.why {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.whyLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Listener messages, and announcements asked for in the chat, kept 30 days */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.row {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowTime {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.rowFrom {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rowNote {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.rowText {
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  margin-right: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.status {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+.air {
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+  border-color: rgba(255, 138, 61, 0.4);
+}
+
+.wait {
+  background: var(--down-soft);
+  color: var(--down);
+  border-color: rgba(141, 180, 255, 0.4);
+}
+
+.down {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: rgba(245, 196, 81, 0.4);
+}
+
+.trick {
+  background: var(--hot-soft);
+  color: var(--hot-text);
+  border-color: rgba(255, 93, 93, 0.4);
+}
+
+.gone {
+  background: var(--bg);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+@media (min-width: 900px) {
+  .row {
+    display: grid;
+    grid-template-columns: 112px 140px minmax(0, 1fr) 250px;
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding: 12px 22px;
+  }
+
+  .status {
+    justify-self: start;
+  }
+}

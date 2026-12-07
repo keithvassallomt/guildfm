@@ -95,6 +95,11 @@ UNFIX = """() => {
   }
 }"""
 
+# Whether a part of a shot is in a dialog, which stays put on the screen: a modal one, or the
+# chat's panel, fixed to the screen.
+HELD = """(part) => part.closest("dialog[open]") ? "dialog"
+  : part.closest('[role="dialog"]') ? "panel" : null"""
+
 SETTLED = """() => document.fonts.status === "loaded"
   && [...document.images].every((image) => image.complete)"""
 
@@ -156,9 +161,11 @@ async def capture(scene: Scene, frame: Frame) -> tuple[bytes, bool]:
     boxes = [await part.bounding_box() for part in parts]
     if any(box is None for box in boxes):
         raise RuntimeError("Part of a shot isn't on the screen")
-    in_dialog = await parts[0].evaluate("(part) => !!part.closest('dialog[open]')")
-    # A dialog is cropped to its edge, leaving out the page dimmed behind it.
-    pad = 0 if in_dialog else PAD
+    held = await parts[0].evaluate(HELD)
+    in_dialog = held is not None
+    # A dialog is cropped to its edge, leaving out the page dimmed behind it. A part of the
+    # chat gets room round it, as on a page.
+    pad = 0 if held == "dialog" else PAD
     left = min(box["x"] for box in boxes) - pad
     top = min(box["y"] for box in boxes) - pad
     right = max(box["x"] + box["width"] for box in boxes) + pad
@@ -229,6 +236,7 @@ async def take(
     for number, phase in enumerate(PHASES[: last + 1]):
         if number:
             print(f"The office moves on: {phase}")
+            rewind()
             await enter(office, phase)
         rewind()
         for role in (GUEST, *ROLES):

@@ -7,6 +7,42 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Talk to the DJ: while a station with a DJ is on, a button with the DJ's face opens a chat with
+  them, a sheet on phones and a panel on the right on computers. The DJ answers in character:
+  ask for a song and it goes straight in, or pick from cards when there's more than one it could
+  be; ask what's playing, what's next, what played earlier or who asked for it; or take your own
+  request back. The DJ can only do what you could with a tap, so the request limit and the rest
+  still apply. It sticks to GuildFM, politely turning down anything else, such as writing or
+  code. On a talk station, tap a host to talk to them instead. Chats clear every night.
+- Listener messages: ask the DJ in the chat to say happy birthday, good luck or good morning, and
+  they pass it on in their own words in their next link, with your name unless you'd rather not
+  be named (or have turned off being named). On a talk station the hosts read it out and react to
+  it. The chat tells you when it's coming up, who read it out and when, or why it didn't go out.
+  One waiting at a time and three a day each; one still waiting after an hour is dropped.
+- Announcements from the chat: ask the DJ to tell everyone at the Guild something, such as cake
+  in the kitchen, and the DJ writes it up for you to send for approval, or change. Once an admin
+  approves it, the DJ on air reads it out after the current song, in their own voice, with a line
+  before and after. An admin's own goes straight out. The chat tells you when it's approved, read
+  out or turned down.
+- The Announcements page has three tabs: Scheduled; Waiting for approval, where admins approve,
+  edit or turn down the announcements people asked for, with a count that also shows in the menu;
+  and Listener messages, the last 30 days of listener messages and announcements asked for, with
+  what the DJ turned down from anyone who kept trying.
+- On Now Playing, the DJ's face shows while they read out an announcement.
+- Steer the music from the chat: ask the DJ to liven it up, calm it down, or go older or newer.
+  From a curator or admin it takes effect straight away, in their own words, such as "more 80s";
+  from anyone else, once three people ask for the same within 15 minutes. The station picks its
+  next songs that way, always within its own style, for an hour or until the show ends, and the
+  DJ owns up to it on air. Curators and admins can put it back to normal.
+- Settings has "People it takes to steer", 3 to start with.
+- Settings has a Talk to the DJ section: it's off until an admin turns it on, and then for admins
+  only, curators and admins, or everyone. Listener messages on air can be turned off on their own.
+  Never on the kiosk.
+- Help: a new Talking to the DJ topic, with screenshots, and help on approving announcements from
+  the chat, the Listener messages tab and the Talk to the DJ settings.
+
 ## [0.3.6] - 2026-12-04
 
 ### Added

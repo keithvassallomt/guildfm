@@ -1,6 +1,6 @@
 ---
 title: Settings
-summary: The voting rules, Best Voted, what plays when the queue runs out, the voice, the office location and the connections.
+summary: The voting rules, Best Voted, what plays when the queue runs out, Talk to the DJ, the voice, the office location and the connections.
 area: running
 order: 4
 needs: change_settings
@@ -34,6 +34,19 @@ What plays when a playlist reaches its end, or nothing was ever chosen:
 Choosing **Requests only** on Now Playing is different: then nothing takes over.
 
 ![When the queue runs out](shot:settings-runs-out)
+
+## Talk to the DJ
+
+Lets people chat with the DJ on air. See [Talking to the DJ](topic:talking-to-the-dj).
+
+- **Talk to the DJ**: on or off. Off to start with.
+- **Who can chat**: **Admins only**, **Curators and admins**, or **Everyone**. The DJ's face only shows for them, and never on the kiosk. Turning it off, or choosing fewer people, takes the chat away from anyone it's open for straight away.
+- **Listener messages on air**: shout-outs and happy birthdays for the DJ to read out. Off, the chat still takes requests and questions.
+- **People it takes to steer**: how many people have to ask for the music livelier, calmer, older or newer within 15 minutes before it changes. 3 to start with. Curators and admins steer straight away.
+
+The DJ answers in writing, so chats use OpenAI but no ElevenLabs credits. Listener messages and announcements the DJ reads out on air do use them.
+
+![Talk to the DJ settings](shot:settings-chat)
 
 ## Kiosk
 

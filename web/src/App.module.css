@@ -27,6 +27,13 @@
   }
 }
 
+/* Talk to the DJ, docked on the right on wide screens (chat/Chat.module.css). */
+@media (min-width: 1100px) {
+  .chatOpen {
+    padding-right: 420px;
+  }
+}
+
 /* The help, before signing in: no navigation, so it sits in the middle. */
 .signedOut > * {
   margin: 0 auto;

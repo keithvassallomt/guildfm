@@ -22,6 +22,8 @@ Your song joins the queue straight away, and everyone sees it.
 
 > **Tip:** Tap an artist under **Artists** to see only their songs. Tap the **×** beside their name to see everything again.
 
+While a station with a DJ is on, you can also ask the DJ for a song in the chat. See [Talking to the DJ](topic:talking-to-the-dj).
+
 ::: needs manage_queue
 You can also queue a whole album. Albums show up in the search alongside songs and artists. Open one to see its songs, then tap **Queue all** (such as **Queue all 11 songs**). They go in as your requests, in the album's order, and don't count towards any limit.
 :::

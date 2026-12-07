@@ -13,7 +13,7 @@ from guildfm.auth import require
 from guildfm.db import get_session
 from guildfm.models import Station, StationKind, User
 from guildfm.permissions import Permission
-from guildfm.prefs import QUEUE_RUNS_OUT, all_prefs, set_pref
+from guildfm.prefs import CHAT_WHO, QUEUE_RUNS_OUT, all_prefs, set_pref
 from guildfm.speech import Voice
 
 router = APIRouter(prefix="/settings")
@@ -75,6 +75,11 @@ class SettingsIn(BaseModel):
     kiosk_places: int | None = Field(None, ge=1, le=30)
     kiosk_break_minutes: int | None = Field(None, ge=1, le=30)
     kiosk_theme: Literal["dark", "light"] | None = None
+    # Talk to the DJ.
+    chat_on: bool | None = None
+    chat_who: Literal[CHAT_WHO] | None = None
+    chat_listener_messages: bool | None = None
+    chat_steer_people: int | None = Field(None, ge=1, le=20)
 
 
 class Place(BaseModel):

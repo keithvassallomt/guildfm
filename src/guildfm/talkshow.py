@@ -24,7 +24,7 @@ import logging
 import random
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -38,6 +38,7 @@ from guildfm.awareness import Awareness, clock_line
 from guildfm.dj import history, votes
 from guildfm.fields import FROM_THE_WEB, material, used
 from guildfm.lineups import clock, minute_of, slot_at
+from guildfm.listener import Listener, brief
 from guildfm.mixing import voice_segment
 from guildfm.models import (
     AnnounceMode,
@@ -53,6 +54,7 @@ from guildfm.prefs import get_pref
 from guildfm.queue import LEAD_SECONDS, in_state
 from guildfm.script import SAID_KEPT, Moment, Turn, deal_mention, remembered, write_segment
 from guildfm.speech import Clip, SpeechClient, SpeechError, is_eleven
+from guildfm.steering import owned_up, to_own_up
 from guildfm.talk import (
     SEGMENT_SECONDS,
     Host,
@@ -281,8 +283,10 @@ class TalkShow:
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         rng: random.Random | None = None,
+        listener: Listener | None = None,
     ) -> None:
         self._sessions = sessionmaker
+        self._listener = listener
         self._announcer = announcer
         self._ai = ai
         self._speech = speech
@@ -548,6 +552,7 @@ class TalkShow:
                 up_next=up_next if ends_link else None,
                 move=move if index == 0 else None,
                 remarks=remarks if ends_link else (),
+                listener=index == 0,
             )
             if spoken is None:
                 break
@@ -588,6 +593,7 @@ class TalkShow:
             straight_on=heard is None,
             up_next=None,
             move=move,
+            listener=True,
         )
         if spoken and not await self._announcer.keep_on(spoken, start):
             return None
@@ -613,10 +619,21 @@ class TalkShow:
         move: str | None,
         straight_on: bool = False,
         remarks: tuple[str, ...] = (),
+        listener: bool = False,
     ) -> Spoken | None:
         """The show's next segment, written and voiced, and remembered as said. None if it
-        couldn't be made."""
+        couldn't be made. With `listener`, it passes on the next listener message waiting, if
+        there is one."""
         show, memory = air.show, air.memory
+        message = steer = None
+        if listener and self._listener:
+            message = await self._listener.next_for(show.station_id)
+        if listener:
+            # A nudge to the music from Talk to the DJ, owned up to in the link after it.
+            async with self._sessions() as db:
+                source = await current_source(db)
+                if source and source.station_id == show.station_id:
+                    steer = to_own_up(source, air.now.timestamp())
         plan = memory["plan"]
         number = memory["segment"] + 1
         last = air.until is not None and number >= memory["count"]
@@ -649,6 +666,8 @@ class TalkShow:
             until=clock(air.until) if air.until is not None else None,
             guest=guest[0].described() if guest else None,
             remarks=remarks,
+            listener=brief(message) if message else None,
+            steer=steer[0] if steer else None,
         )
         hosts, voices = air.hosts, show.voices
         if guest:
@@ -656,20 +675,28 @@ class TalkShow:
         said = [[Turn(*turn) for turn in segment] for segment in memory.get("said", [])]
         started, spent = time.monotonic(), self._speech.talk_credits
         try:
-            segment = await write_segment(
-                self._ai,
-                station=show.name,
-                hosts=hosts,
-                dynamic=show.dynamic,
-                prompt=show.prompt,
-                plan=plan,
-                moment=moment,
-                material=found,
-                notes=memory.get("notes", ""),
-                said=said,
-                seconds=seconds,
-                lately=told_lately(show.log, air.now.date()),
-            )
+
+            async def written(moment: Moment):
+                return await write_segment(
+                    self._ai,
+                    station=show.name,
+                    hosts=hosts,
+                    dynamic=show.dynamic,
+                    prompt=show.prompt,
+                    plan=plan,
+                    moment=moment,
+                    material=found,
+                    notes=memory.get("notes", ""),
+                    said=said,
+                    seconds=seconds,
+                    lately=told_lately(show.log, air.now.date()),
+                )
+
+            segment = await written(moment)
+            if message and not await self._clean(segment.turns, message.id):
+                # Written again without it, before any ElevenLabs credits are spent.
+                message, moment = None, replace(moment, listener=None)
+                segment = await written(moment)
             turns, notes = segment.turns, segment.notes
             if segment.fixed:
                 log.info("Segment %d, edited: %s", number, " ".join(segment.fixed))
@@ -682,6 +709,10 @@ class TalkShow:
         except (AIError, SpeechError) as error:
             log.warning("Segment %d of %s couldn't be made: %s", number, show.name, error)
             return None
+        if message and self._listener:
+            await self._listener.lined_up(message.id, clip.media_path, key, show.title)
+        if steer:
+            await owned_up(self._sessions, steer[1])
         self._segments[clip.media_path] = (show.station_id, number)
         while len(self._segments) > SEGMENTS_REMEMBERED:
             self._segments.pop(next(iter(self._segments)))
@@ -719,6 +750,19 @@ class TalkShow:
             title=show.title,
             avatars=show.avatars,
         )
+
+    async def _clean(self, turns: list[Turn], message_id: int) -> bool:
+        """Whether a segment with a listener message in it passes moderation, to be voiced. A
+        flagged one turns the message down; if moderation won't say, it waits for another."""
+        try:
+            if not await self._ai.flagged("\n".join(turn.text for turn in turns)):
+                return True
+        except AIError as error:
+            log.warning("Couldn't moderate a segment with a listener message: %s", error)
+            return False
+        if self._listener:
+            await self._listener.turned_down(message_id, "what the DJs wrote was flagged")
+        return False
 
     async def skipped(self, key: str | None) -> None:
         """Someone pressed Skip while `key` was playing: if it was a segment of talk, the next

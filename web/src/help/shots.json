@@ -4,7 +4,7 @@
    "admin": {
     "w": 390,
     "h": 844,
-    "v": "186b59f6",
+    "v": "e020cd7f",
     "screen": true
    }
   },
@@ -12,7 +12,7 @@
    "admin": {
     "w": 1280,
     "h": 800,
-    "v": "e51638c0",
+    "v": "bb20cd5e",
     "screen": true
    }
   }
@@ -22,7 +22,7 @@
    "admin": {
     "w": 386,
     "h": 244,
-    "v": "5fb15100",
+    "v": "27605cad",
     "screen": false
    }
   },
@@ -30,7 +30,7 @@
    "admin": {
     "w": 490,
     "h": 194,
-    "v": "ddf48ed2",
+    "v": "35314f08",
     "screen": false
    }
   }
@@ -76,7 +76,7 @@
    "admin": {
     "w": 390,
     "h": 844,
-    "v": "430462d2",
+    "v": "a7974bed",
     "screen": true
    }
   },
@@ -84,7 +84,25 @@
    "admin": {
     "w": 1280,
     "h": 800,
-    "v": "a8f00349",
+    "v": "018fe4a9",
+    "screen": true
+   }
+  }
+ },
+ "announcements-waiting": {
+  "phone": {
+   "admin": {
+    "w": 390,
+    "h": 844,
+    "v": "c06e8df3",
+    "screen": true
+   }
+  },
+  "desktop": {
+   "admin": {
+    "w": 1280,
+    "h": 800,
+    "v": "298a486f",
     "screen": true
    }
   }
@@ -104,6 +122,204 @@
     "h": 800,
     "v": "c9bb61a2",
     "screen": true
+   }
+  }
+ },
+ "chat": {
+  "phone": {
+   "user": {
+    "w": 390,
+    "h": 844,
+    "v": "1d6b149f",
+    "screen": true
+   },
+   "curator": {
+    "w": 390,
+    "h": 844,
+    "v": "a0b19167",
+    "screen": true
+   },
+   "admin": {
+    "w": 390,
+    "h": 844,
+    "v": "96279469",
+    "screen": true
+   }
+  },
+  "desktop": {
+   "user": {
+    "w": 1280,
+    "h": 800,
+    "v": "29c2d4c5",
+    "screen": true
+   },
+   "curator": {
+    "w": 1280,
+    "h": 800,
+    "v": "b7103866",
+    "screen": true
+   },
+   "admin": {
+    "w": 1280,
+    "h": 800,
+    "v": "c9892830",
+    "screen": true
+   }
+  }
+ },
+ "chat-announcement": {
+  "phone": {
+   "user": {
+    "w": 390,
+    "h": 342,
+    "v": "4549ffa2",
+    "screen": false
+   },
+   "curator": {
+    "w": 390,
+    "h": 299,
+    "v": "ba9798b9",
+    "screen": false
+   },
+   "admin": {
+    "w": 390,
+    "h": 299,
+    "v": "4e9ea14c",
+    "screen": false
+   }
+  },
+  "desktop": {
+   "user": {
+    "w": 415,
+    "h": 320,
+    "v": "aca87728",
+    "screen": false
+   },
+   "curator": {
+    "w": 415,
+    "h": 299,
+    "v": "7f8ed203",
+    "screen": false
+   },
+   "admin": {
+    "w": 415,
+    "h": 299,
+    "v": "08591b91",
+    "screen": false
+   }
+  }
+ },
+ "chat-button": {
+  "phone": {
+   "user": {
+    "w": 390,
+    "h": 844,
+    "v": "bd61d5cc",
+    "screen": true
+   },
+   "curator": {
+    "w": 390,
+    "h": 844,
+    "v": "84e23d5e",
+    "screen": true
+   },
+   "admin": {
+    "w": 390,
+    "h": 844,
+    "v": "28bc0063",
+    "screen": true
+   }
+  },
+  "desktop": {
+   "user": {
+    "w": 1280,
+    "h": 800,
+    "v": "68333783",
+    "screen": true
+   },
+   "curator": {
+    "w": 1280,
+    "h": 800,
+    "v": "7e13157d",
+    "screen": true
+   },
+   "admin": {
+    "w": 1280,
+    "h": 800,
+    "v": "5c3e7817",
+    "screen": true
+   }
+  }
+ },
+ "chat-cards": {
+  "phone": {
+   "user": {
+    "w": 390,
+    "h": 417,
+    "v": "b71e38bb",
+    "screen": false
+   },
+   "curator": {
+    "w": 390,
+    "h": 213,
+    "v": "acb2e598",
+    "screen": false
+   },
+   "admin": {
+    "w": 390,
+    "h": 302,
+    "v": "6432b9e6",
+    "screen": false
+   }
+  },
+  "desktop": {
+   "user": {
+    "w": 415,
+    "h": 417,
+    "v": "2af95168",
+    "screen": false
+   },
+   "curator": {
+    "w": 415,
+    "h": 213,
+    "v": "94e451c8",
+    "screen": false
+   },
+   "admin": {
+    "w": 415,
+    "h": 257,
+    "v": "1eae1e33",
+    "screen": false
+   }
+  }
+ },
+ "chat-steer": {
+  "phone": {
+   "user": {
+    "w": 390,
+    "h": 182,
+    "v": "768d80e8",
+    "screen": false
+   },
+   "curator": {
+    "w": 390,
+    "h": 226,
+    "v": "83980ff1",
+    "screen": false
+   }
+  },
+  "desktop": {
+   "user": {
+    "w": 415,
+    "h": 182,
+    "v": "02f6d653",
+    "screen": false
+   },
+   "curator": {
+    "w": 415,
+    "h": 187,
+    "v": "51b4996b",
+    "screen": false
    }
   }
  },
@@ -317,12 +533,12 @@
    }
   }
  },
- "monitor-bar": {
+ "listener-messages": {
   "phone": {
    "admin": {
     "w": 390,
     "h": 844,
-    "v": "a7dac42b",
+    "v": "f28fa500",
     "screen": true
    }
   },
@@ -330,7 +546,25 @@
    "admin": {
     "w": 1280,
     "h": 800,
-    "v": "20c5348e",
+    "v": "087dfd3c",
+    "screen": true
+   }
+  }
+ },
+ "monitor-bar": {
+  "phone": {
+   "admin": {
+    "w": 390,
+    "h": 844,
+    "v": "780c0c58",
+    "screen": true
+   }
+  },
+  "desktop": {
+   "admin": {
+    "w": 1280,
+    "h": 800,
+    "v": "8697603d",
     "screen": true
    }
   }
@@ -394,7 +628,7 @@
    "curator": {
     "w": 386,
     "h": 598,
-    "v": "7da7c623",
+    "v": "bdc6327f",
     "screen": false
    }
   },
@@ -568,7 +802,7 @@
    "user": {
     "w": 390,
     "h": 844,
-    "v": "926bfeb8",
+    "v": "50153f5a",
     "screen": true
    },
    "curator": {
@@ -580,7 +814,7 @@
    "admin": {
     "w": 390,
     "h": 844,
-    "v": "23d8b0d8",
+    "v": "ba623f23",
     "screen": true
    }
   },
@@ -588,19 +822,19 @@
    "user": {
     "w": 1280,
     "h": 800,
-    "v": "9fa1ab09",
+    "v": "68491df0",
     "screen": true
    },
    "curator": {
     "w": 1280,
     "h": 800,
-    "v": "a2607dca",
+    "v": "de4bb609",
     "screen": true
    },
    "admin": {
     "w": 1280,
     "h": 800,
-    "v": "c75c8b35",
+    "v": "5d197ae0",
     "screen": true
    }
   }
@@ -1088,6 +1322,24 @@
     "h": 800,
     "v": "1f9daa4e",
     "screen": true
+   }
+  }
+ },
+ "settings-chat": {
+  "phone": {
+   "admin": {
+    "w": 386,
+    "h": 598,
+    "v": "ef302732",
+    "screen": false
+   }
+  },
+  "desktop": {
+   "admin": {
+    "w": 490,
+    "h": 533,
+    "v": "9b75cd2b",
+    "screen": false
    }
   }
  },

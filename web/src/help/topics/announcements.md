@@ -1,6 +1,6 @@
 ---
 title: Making announcements
-summary: Type a message and GuildFM reads it out on the office speakers, straight away or on a schedule.
+summary: Type a message and GuildFM reads it out on the office speakers, straight away or on a schedule, and approve the ones people ask the DJ for.
 area: announcements
 order: 1
 needs: announce
@@ -10,6 +10,12 @@ pages: /admin/announcements, /admin/announcements/new, /admin/announcements/:id
 Announcements are read out on the speakers in a natural-sounding voice. Use them for lunch, meetings, a parcel at the front desk or a fire alarm test. They can play once, straight away, or repeat on a schedule.
 
 ![The Announcements page](shot:announcements)
+
+The page has three tabs:
+
+- **Scheduled**: your announcements, and what's played lately.
+- **Waiting for approval**: announcements people asked the DJ for in the chat, for you to approve. See **Approving announcements from the chat**, below.
+- **Listener messages**: what people asked the DJ to read out, over the last 30 days. See **Listener messages**, below.
 
 ## Make an announcement
 
@@ -61,7 +67,7 @@ Repeats keep to GuildFM's playback hours (in **Settings**), so "every day" means
 
 ## Look after scheduled announcements
 
-On the Announcements page, each one under **Scheduled** shows when and where it plays, and when it plays next.
+On the **Scheduled** tab, each one shows when and where it plays, and when it plays next.
 
 ![A scheduled announcement](shot:announcement-card)
 
@@ -77,5 +83,31 @@ On the Announcements page, each one under **Scheduled** shows when and where it 
 - They still play while the music is paused.
 - They always go before the DJ.
 - **Play now** works whenever GuildFM is playing or paused, even outside playback hours.
+
+## Approving announcements from the chat
+
+While Talk to the DJ is on, people can ask the DJ for an announcement, such as "the car park barrier's stuck open". The DJ writes it up, and anyone but an admin sends it to you for approval. See [Talking to the DJ](topic:talking-to-the-dj).
+
+They wait under **Waiting for approval**. The tab says how many are waiting, and so does **Announcements** in the sidebar on a computer, and **Admin** on a phone. While any are waiting, the page opens on that tab.
+
+![Announcements waiting for approval](shot:announcements-waiting)
+
+Each one shows who asked, which DJ they asked, what they wrote, and the DJ's announcement.
+
+- **Approve**: the DJ on air reads it out after the song that's on, with a line of their own before and after. If no DJ is on air by then, the announcement voice reads it. GuildFM has to be playing or paused.
+- **Edit**: change the wording first, then tap **Approve**.
+- **Turn down**: you can say why. Either way, the person hears about it in their chat.
+
+Any not dealt with by the end of the day are dropped. Admins' own announcements from the chat don't wait: they go out straight away.
+
+## Listener messages
+
+**Listener messages** lists what people asked the DJ to read out over the last 30 days, newest first: listener messages, announcements, and whether each went on air, is waiting, or was turned down or dropped, and why.
+
+![Listener messages](shot:listener-messages)
+
+Listener messages, such as a happy birthday, don't need approving: the DJ passes them on in their next link, in their own words, once they've passed the checks. This list is for looking back.
+
+It also shows the turned-down messages of anyone who kept trying, such as asking the DJ to write their emails or to break its rules, five times in a day. They get an hour's break from the chat. Nothing else of anyone's chat is kept.
 
 > **Tip:** For a quick message to every room, the **Announce** button on **Now Playing** is faster. See [A quick announcement](topic:quick-announcement).

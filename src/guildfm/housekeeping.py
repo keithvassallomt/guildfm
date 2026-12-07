@@ -1,7 +1,7 @@
 """Daily chores, since GuildFM runs for weeks without a restart: clearing out speech clips nobody
 has used for a while and the jingle generator's day-old drafts, making a backup, and at night,
-rewriting talk show DJs' hooks that are due (hooks.py). They happen at startup too, the backup
-only if the last one is over a day old."""
+rewriting talk show DJs' hooks that are due (hooks.py) and clearing out yesterday's chats with
+the DJ (chat.py). They happen at startup too, the backup only if the last one is over a day old."""
 
 import asyncio
 import logging
@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 from guildfm.backups import back_up, backups, made_at
+from guildfm.chat import DJChat
 from guildfm.composer import Composer
 from guildfm.hooks import FreshHooks
 from guildfm.speech import SpeechClient
@@ -31,8 +32,10 @@ class Housekeeping:
         composer: Composer | None = None,
         clock: Callable[[], float] = time.time,
         fresh_hooks: FreshHooks | None = None,
+        chat: DJChat | None = None,
     ) -> None:
         self._speech = speech
+        self._chat = chat
         self._composer = composer
         self._fresh_hooks = fresh_hooks
         self._data_dir = data_dir
@@ -66,6 +69,11 @@ class Housekeeping:
                 await self._fresh_hooks.tick(now)
             except Exception:
                 log.exception("Rewriting DJs' hooks failed")
+        if self._chat is not None:
+            try:
+                await self._chat.clear_old()
+            except Exception:
+                log.exception("Clearing out old chats with the DJ failed")
         made = backups(self.backup_dir)
         if made and now - made_at(made[-1]).timestamp() < DAY:
             return

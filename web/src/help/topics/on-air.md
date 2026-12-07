@@ -19,6 +19,10 @@ To keep your name off air, go to your **Profile** and turn off **Announce my req
 
 ![Announce my requests, on your Profile](shot:profile-on-air)
 
+## Listener messages
+
+While a station with a DJ is on, you can chat with the DJ and ask them to pass something on, such as a happy birthday. They read it out in their next link, in their own words, and say who it's from unless you've turned off **Announce my requests**. See [Talking to the DJ](topic:talking-to-the-dj).
+
 ## Jingles
 
 Jingles are short musical idents, like the ones between songs on the radio. AI stations play one now and then in the pause between songs. Playlists and requests don't get them.
@@ -26,3 +30,5 @@ Jingles are short musical idents, like the ones between songs on the radio. AI s
 ## Announcements
 
 Admins can make announcements on the speakers, such as "lunch is ready". They always go before the DJ, and play between songs or over the music.
+
+You can ask the DJ for one in the chat, too. Once an admin approves it, the DJ reads it out after the song that's on.

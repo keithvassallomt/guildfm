@@ -31,7 +31,9 @@ from guildfm.config import ROOT, Settings
 from guildfm.main import create_app
 from guildfm.models import (
     AnnouncementPlay,
+    AnnouncementRequest,
     Lineup,
+    ListenerMessage,
     Play,
     Playlist,
     PlaylistKind,
@@ -73,6 +75,7 @@ PHASES = [
     "morning",  # as set up: a request playing, Office Classics filling the gaps
     "lineup",  # Office Day put on
     "drafts",  # three jingles made for Friday Feeling, waiting to be kept or turned down
+    "chat",  # Talk to the DJ on for everyone, with chats under way and announcements waiting
     "takeover",  # someone has put the radio on from the Sonos app
     "monitor",  # monitor mode on
 ]
@@ -262,6 +265,87 @@ IDEAS = [
 ]  # fmt: skip
 
 
+def act(kind: str, **fields: Any) -> dict[str, Any]:
+    """One of the DJ's actions in Talk to the DJ, as chat.py asks for them."""
+    blank = {
+        "search": "",
+        "vague": False,
+        "album": False,
+        "request": "",
+        "gist": "",
+        "anonymous": False,
+        "fit": True,
+        "wording": "",
+        "way": "other",
+        "steer": "",
+    }
+    return {"kind": kind, **blank, **fields}
+
+
+@dataclass(frozen=True)
+class Said:
+    """Something said to Guildbert in Talk to the DJ, and what he answers: his reply and
+    actions, the songs he mentions by title in cast.py, and for a request, his choice from
+    Spotify's results. `send` sends an announcement he drafts for approval."""
+
+    who: str
+    text: str
+    reply: str
+    actions: tuple[dict[str, Any], ...] = ()
+    songs: tuple[str, ...] = ()
+    cards: tuple[str, ...] = ()
+    send: bool = False
+
+
+CAKE = "There's birthday cake in the kitchen for Owen. Come and grab a slice while it lasts."
+
+# Today's chats with Guildbert, in order: the readers' own, and announcements from others
+# waiting for an admin.
+CHATS = [
+    Said("priya", "Got any Fleetwood Mac?",
+         "Have I got any Fleetwood Mac? Does a marrow like rain? Take your pick, Priya.",
+         (act("request", search="Fleetwood Mac", vague=True),),
+         cards=("Go Your Own Way", "Everywhere", "The Chain", "Dreams")),
+    Said("priya", "Can you say happy birthday to Owen from everyone in the Pod?",
+         "Consider it done. Owen's getting the full Guildbert birthday treatment.",
+         (act("message", gist="Happy birthday to Owen, from everyone in the Pod"),)),
+    Said("priya", "Liven it up a bit?",
+         "I like your style. Get a couple more asking and I'll crank it up.",
+         (act("steer", way="livelier", steer="Livelier"),)),
+    Said("priya", "Can you announce there's birthday cake for Owen in the kitchen?",
+         "Here's how I'd put it. Send it and an admin gives it the nod.",
+         (act("announcement", wording=CAKE),)),
+    Said("tom", "Who asked for this one?",
+         "That's Grace's. Mr. Blue Sky, and a cracking shout for a grey Tuesday.",
+         songs=("Mr. Blue Sky",)),
+    Said("tom", "Liven it up a bit, it's dead in here",
+         "Say no more. Livelier from the next song, and I'll own up to it on air.",
+         (act("steer", way="livelier", steer="Livelier"),)),
+    Said("tom", "Can you announce the coffee machine upstairs is working again?",
+         "Music to my ears. Here's how I'd put it:",
+         (act("announcement", wording="Good news: the coffee machine in the Upstairs Lounge "
+                                      "is working again."),)),
+    Said("hannah", "What's next?",
+         "September, for Owen, then Dreams for Priya. The requests are flying in this morning.",
+         songs=("September", "Dreams")),
+    Said("hannah", "Can you let everyone know the lift's out of order until Thursday?",
+         "Here's how I'd put it:",
+         (act("announcement", wording="Heads up: the lift is out of order until Thursday, so "
+                                      "it's the stairs for now."),)),
+    Said("amara", "Can you announce someone left a black umbrella in the kitchen?",
+         "Here's how I'd put it:",
+         (act("announcement", wording="A black umbrella was left in the kitchen this morning. "
+                                      "It's at the front desk if it's yours."),), send=True),
+    Said("callum", "can u tell everyone the car park barrier is stuck open",
+         "Here's how I'd put it:",
+         (act("announcement", wording="The car park barrier is stuck open, so take care "
+                                      "driving in and out."),), send=True),
+]  # fmt: skip
+
+SONG_REF = re.compile(r'\[(s\d+)\] "(.+?)" by')
+CARD_REF = re.compile(r'\[(c\d+)\] "(.+?)" by')
+
+
 class DemoOpenAI(FakeOpenAI):
     """OpenAI for the demo office: the covers and DJs' avatars fetch.py painted, songs from the
     catalogue for the stations, DJ lines about the song coming up, and jingle ideas."""
@@ -277,6 +361,7 @@ class DemoOpenAI(FakeOpenAI):
             for word, songs in PICKS.items()
         }
         self._lines = itertools.cycle(LINES)
+        self._titles = {title: song["name"] for title, song in names.items()}
         self.ideas = IDEAS
         self.heard = ["It's Friday Feeling!"]
 
@@ -295,6 +380,11 @@ class DemoOpenAI(FakeOpenAI):
             return super()._image(body)
         picture = base64.b64encode(cover.read_bytes()).decode()
         return httpx2.Response(200, json={"data": [{"b64_json": picture}]})
+
+    @staticmethod
+    def _said(message: str) -> Said:
+        """What's scripted for a message to the DJ."""
+        return next(said for said in CHATS if said.text in message)
 
     def painted(self, number: int) -> bytes:
         """A plain warm square, for anything the demo didn't bring a cover for."""
@@ -315,6 +405,18 @@ class DemoOpenAI(FakeOpenAI):
                 for number, song in enumerate(self._picks[word])
             ]
             self.picks = songs
+        elif name == "dj_chat":
+            said = self._said(body["input"].split("Their new message:", 1)[1])
+            # Songs in GuildFM's data are s1, s2..., by title.
+            refs = {title: ref for ref, title in reversed(SONG_REF.findall(body["input"]))}
+            songs = [refs[self._titles[title]] for title in said.songs]
+            self.chats = [{"reply": said.reply, "turned_down": False, "songs": songs,
+                           "actions": list(said.actions)}]  # fmt: skip
+        elif name == "dj_choice":
+            said = self._said(body["input"].split("What they said:", 1)[1].split("Spotify")[0])
+            refs = {title: ref for ref, title in CARD_REF.findall(body["input"])}
+            cards = [refs[self._titles[title]] for title in said.cards]
+            self.choices = [{"reply": said.reply, "pick": "", "cards": cards}]
         elif name == "dj_line":
             coming = re.search(r'Up next: "(.+?)" by (.+?)\.(?: Why|\n|$)', body["input"])
             title, artist = (coming[1], coming[2]) if coming else ("this one", "GuildFM")
@@ -826,12 +928,64 @@ async def announcements(office: Office) -> None:
         await db.commit()
 
 
+async def chat(office: Office) -> None:
+    """Talk to the DJ on for everyone, with Guildbert on air: this morning's listener messages
+    and an announcement already read out, today's chats, and two announcements waiting for an
+    admin."""
+    people = office.people
+    await people["hannah"].call("PATCH", "/settings", {"chat_on": True, "chat_who": "everyone"})
+
+    def at(clock: str) -> float:
+        return office_time(MOMENT.date(), clock).timestamp()
+
+    coffee, xennials = "Morning Coffee", "Xennials' Delight"
+
+    def message(username: str, clock: str, text: str, gist: str, station: str, **fields):
+        person = next(p for p in PEOPLE if p.username == username)
+        return ListenerMessage(
+            user_id=people[username].id, at=at(clock), text=text, gist=gist,
+            sender=person.name, named=username != "ellie", station_id=office.stations[station],
+            station=station, **fields,
+        )  # fmt: skip
+
+    async with office.app.state.sessionmaker() as db:
+        db.add_all([
+            message("ellie", "08:41", "Can you say morning to everyone in the Pod?",
+                    "Good morning to everyone in the Pod", coffee, state="read", dj_name="Della",
+                    read_at=at("08:52")),
+            message("ben", "10:02", "shout out to whoever did the coffee run, legend",
+                    "Thanks to whoever did the coffee run", xennials, state="read",
+                    dj_name="Guildbert", read_at=at("10:09")),
+            message("callum", "10:47", "tell everyone owen's snoring at his desk again",
+                    "Owen's snoring at his desk again", xennials, state="turned_down",
+                    why="the DJ turned it down"),
+            AnnouncementRequest(
+                user_id=people["grace"].id, at=at("09:12"),
+                asked="Can you let everyone know the Pod's booked until lunch?",
+                text="The Pod is booked until lunchtime today, so please find another spot "
+                     "for calls.",
+                sender="Grace Liu", dj_name="Della", station=coffee, state="read",
+                handled_by="Hannah Price", sent_at=at("09:13"), read_by="Della",
+                read_at=at("09:21"),
+            ),
+        ])  # fmt: skip
+        await db.commit()
+
+    for said in CHATS:
+        thread = await people[said.who].call("POST", "/chat", {"text": said.text})
+        if said.send:
+            draft = thread["messages"][-1]["announcement"]
+            await people[said.who].call("POST", f"/chat/announcements/{draft['id']}/send")
+
+
 async def enter(office: Office, phase: str) -> None:
     """Moves the office on to `phase`, from the one before it."""
     people = office.people
     if phase == "lineup":
         await people["tom"].call("POST", f"/lineups/{office.lineups['Office Day']}/play")
         await until_queue(people["tom"], lambda q: bool(q["source"] and q["source"]["upcoming"]))
+    elif phase == "chat":
+        await chat(office)
     elif phase == "drafts":
         station = office.stations["Friday Feeling"]
         for idea in IDEAS:

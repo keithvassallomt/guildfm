@@ -37,6 +37,12 @@ const DAYS: [Day, string][] = [
   ["sun", "Sunday"],
 ];
 
+const CHAT_WHO = [
+  { value: "admins" as const, label: "Admins only" },
+  { value: "curators" as const, label: "Curators and admins" },
+  { value: "everyone" as const, label: "Everyone" },
+];
+
 const KIOSK_LOOKS = [
   { value: "dark" as const, label: "Dark" },
   { value: "light" as const, label: "Light" },
@@ -213,6 +219,46 @@ export function SettingsPage() {
               <p className={styles.muted}>
                 This is for when a playlist plays to the end, or nothing was chosen. Choosing
                 Requests only on Now Playing means nothing takes over.
+              </p>
+            </Section>
+
+            <Section title="Talk to the DJ">
+              <ToggleRow
+                label="Talk to the DJ"
+                hint="While a station with a DJ is on, people can chat with the DJ: ask for songs, and what's on or played earlier."
+                checked={values.chat_on}
+                onChange={(chat_on) => save({ chat_on })}
+              />
+              <div className={s.stacked}>
+                <RowText label="Who can chat" hint="The button only shows for them. Never on the kiosk." />
+                <SegmentedControl
+                  label="Who can chat"
+                  options={CHAT_WHO}
+                  value={values.chat_who}
+                  onChange={(chat_who) => save({ chat_who })}
+                />
+              </div>
+              <ToggleRow
+                label="Listener messages on air"
+                hint="Shout-outs, happy birthdays and good mornings for the DJ to read out in their next link, in their own words. Off, the chat still takes requests and questions."
+                checked={values.chat_listener_messages}
+                onChange={(chat_listener_messages) => save({ chat_listener_messages })}
+              />
+              <Row
+                label="People it takes to steer"
+                hint="Asking for the music livelier, calmer, older or newer changes it once this many people ask for the same within 15 minutes. Curators and admins steer straight away."
+              >
+                <Stepper
+                  label="People it takes to steer"
+                  value={values.chat_steer_people}
+                  min={1}
+                  max={20}
+                  onChange={(chat_steer_people) => save({ chat_steer_people })}
+                />
+              </Row>
+              <p className={styles.muted}>
+                The DJ answers in writing, so chats use OpenAI but no ElevenLabs credits. Chats clear
+                every night.
               </p>
             </Section>
 

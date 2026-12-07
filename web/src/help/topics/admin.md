@@ -16,7 +16,7 @@ The admin pages are under **Admin**, in the menu on the left.
 
 ![The Admin page](shot:admin)
 
-- **Announcements**: say something on the speakers, now or on a schedule. See [Making announcements](topic:announcements).
+- **Announcements**: say something on the speakers, now or on a schedule, and approve the announcements people ask the DJ for. A number beside it says how many are waiting. See [Making announcements](topic:announcements).
 - **Jingles**: GuildFM's own jingles. See [GuildFM's jingles](topic:system-jingles).
 - **Users**: people's accounts and what they can do. See [People and roles](topic:users).
 - **Settings**: playback hours, voting rules, voices and connections. See [Settings](topic:settings).

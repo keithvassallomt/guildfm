@@ -32,14 +32,17 @@ UI prototype: [GuildFM Prototype](https://claude.ai/artifact/J9FURLqbP6ryuCQWhe6
 | Plan line-ups | | Yes | Yes |
 | Start or switch playlists, AI stations and line-ups | | Yes | Yes |
 | Play, pause, resume, skip and previous | | Yes | Yes |
+| Steer the music in Talk to the DJ straight away (anyone else's ask counts towards a nudge) | | Yes | Yes |
 | Volume and stop | | | Yes |
-| Create announcements | | | Yes |
+| Create announcements, and approve the ones people ask the DJ for | | | Yes |
 | Manage users (create accounts, reset passwords, promote to curator or admin, delete accounts) | | | Yes |
 | Change settings | | | Yes |
 
+Who can use Talk to the DJ isn't a fixed permission: it's a setting (admins only, curators and admins, or everyone), and the chat never opens on the kiosk. In the chat, the DJ can only do what the person could do with a tap, with the same checks.
+
 ### Profile settings
 - Display name: the name the DJ reads out when announcing a request.
-- Announce my requests: on by default. Users can opt out.
+- Announce my requests: on by default. Users can opt out. It covers listener messages too (see Talk to the DJ).
 - A photo: optional. After choosing one, the person picks the part to use in a round frame, dragging the photo about and zooming in (pinch, scroll or a slider). It's cropped to that square and shrunk in the browser before it's sent, and shown as a circle wherever the person is named: beside their requests, in the play history, on the Users page and in the header.
 
 ## Main UI
@@ -48,7 +51,7 @@ UI prototype: [GuildFM Prototype](https://claude.ai/artifact/J9FURLqbP6ryuCQWhe6
   - A search feature to find tracks and artists, straight from the Queue screen ("Request a song"), so people can request songs without leaving the queue.
   - A queue management system for users to add tracks, and remove their own.
 - The application should be MOBILE FIRST, and responsive: designed for phones first, but on a desktop browser it uses the space properly (sidebar navigation, wider content, more columns where they help) instead of looking like a small portrait app.
-- The tabs: Now Playing, Queue, Playlists and Radio (curators and admins), and Admin (admins). In the desktop sidebar, Admin's pages (Announcements, Jingles, Users, Settings and Status) are listed under it; on phones they're links on the Admin page.
+- The tabs: Now Playing, Queue, Playlists and Radio (curators and admins), and Admin (admins). In the desktop sidebar, Admin's pages (Announcements, Jingles, Users, Settings and Status) are listed under it; on phones they're links on the Admin page. Announcements, and Admin on phones, show how many announcements from Talk to the DJ are waiting for approval.
 
 ## Now Playing
 - The screen everyone lands on, and the first tab. The Queue screen stays its own tab, for requesting and voting.
@@ -123,7 +126,8 @@ UI prototype: [GuildFM Prototype](https://claude.ai/artifact/J9FURLqbP6ryuCQWhe6
 - A new track only gets in if it has at least as many upvotes as the track it would replace.
 
 ## Announcement System
-- Announcements are audio only, played on the speakers. Only admins can create them.
+- Announcements are audio only, played on the speakers. Only admins can create them. Anyone who can chat can ask the DJ for one in Talk to the DJ, for an admin to approve (see Talk to the DJ).
+- The Announcements page has three tabs: Scheduled (the announcements and what played recently), Waiting for approval, and Listener messages (see Talk to the DJ). It opens on Waiting for approval while anything is waiting.
 - The admin types the announcement as text, and it is read out by text-to-speech in the announcement voice from settings (see Voices). With an ElevenLabs voice, the text can include tags such as [excited]: the editor and the quick announcement have an "Add an emotion" list that puts one in at the cursor, and say which voice will read it, by name.
 - When an announcement is created, there will be options:
     - Which speakers to broadcast to (all, or specific speakers). Rooms playing the TV are left out.
@@ -218,6 +222,23 @@ UI prototype: [GuildFM Prototype](https://claude.ai/artifact/J9FURLqbP6ryuCQWhe6
 - Line-ups has its own place in the sidebar on a desktop. On a phone it's reached from Now Playing's Line-ups tab, keeping the bottom tabs to five.
 - Deleting a station or playlist leaves a gap where it was on any line-up, even while the line-up is playing it. Deleting the line-up that's on means nothing fills the gaps, as when a playing playlist is deleted.
 
+## Talk to the DJ
+While a station with a DJ is on, people can chat with the DJ from any page. The DJ answers in writing, in character, and can do only what the person could do with a tap: the AI suggests actions, and the server carries them out with the app's own code and checks. The whole plan, with the decisions behind it, is in [chat.md](chat.md).
+
+- **Turning it on**: off until an admin turns it on in Settings, where they also choose who can chat (admins only to start with, curators and admins, or everyone). Turning it off, or narrowing who can chat, takes the chat away on open pages straight away. Never on the kiosk.
+- **The button**: the on-air DJ's avatar (a talk station's two hosts), bottom right on every page, while a station with a DJ is on air and GuildFM is driving the speakers. It opens a sheet on phones and a panel docked on the right on desktops, with a dot when the DJ has said something since it was closed.
+- **One thread a person a day**: the DJ remembers today's chat, and chats are deleted each night. When the station changes, the chat carries on with the new DJ.
+- **Who answers**: a music station's host; on a talk station, one host picked for the person's day, switched by naming or tapping the other; a stand-in while one covers. Guests on talk shows don't answer.
+- **Requests**: one clear match is requested straight away; otherwise, and always for vague asks, up to five song cards with Request buttons. The same cap, explicit setting and checks as the Request button; whole albums for curators and admins. People can take back their own waiting requests.
+- **Questions**: what's on, what's next, what played, who asked, why the station picked a song and how long a show runs, answered from GuildFM's own records. Songs the DJ mentions come as cards.
+- **Listener messages**: shout-outs and good mornings, read out in the DJ's next link in their own words, with no approval. Named unless the sender opted out of being named or asks not to be. One a link; one waiting and three a day each; dropped after an hour or when the station goes off. Talk stations react in their next segment. The chat says when one's read out. An admin setting turns them off.
+- **Announcements**: the DJ drafts one with Send for approval and Change it. Admins approve, edit or turn down (with an optional reason) under Waiting for approval; the person hears back in the chat. An admin's own goes straight out (Read it out). The DJ reads the approved words after the current song, with a line before and after; the announcement voice reads it if no DJ is on air. One waiting and three a day each; unapproved ones are dropped at the end of the day.
+- **Steering**: livelier, calmer, older or newer, within the station's own style. Curators and admins steer straight away, in their own words, with Back to normal; anyone else's counts once enough people (a setting, 3 to start with) ask for the same within 15 minutes. The station throws away its picked-ahead songs and picks again with the nudge, and the DJ owns up on air. A nudge lasts an hour, or until the station's show ends. Not on an all-talk station.
+- **GuildFM only**: anything that isn't about GuildFM (writing, code, homework, general knowledge) is turned down in character.
+- **Keeping it clean**: moderation on every message, every reply and every line read out; the DJ's rules (nothing crude, nothing about someone's looks, health, relationships, pay or job, no gossip, politics or religion, nothing pretending to speak for anyone); messages fenced off as data, a fixed answer shape, replies over 400 characters or with code swapped for a turn-down; 20 messages an hour. Five turned down in a day earn an hour's break.
+- **What admins see**: the Listener messages tab lists the last 30 days of listener messages and announcement requests, with what happened to each, and the turned-down tries of anyone who earned a break. Nothing else of anyone's chat is kept.
+- **Cost**: replies use OpenAI only. Listener messages add a few words to a link that was due anyway, and an announcement is a DJ clip of its own.
+
 ## Kiosk
 A portrait touchscreen in the office where anyone walking past can see what's on, vote and add songs, without a phone or an account. It's signed in as a kiosk account, which an admin makes on the Users page, and shows its own screen instead of the app.
 - **Requests**: the kiosk counts as one person when requests take turns, and has no request cap. It has 8 places instead (a setting): each request takes one, and one that starts playing or leaves the queue gives it back. Taking the 8th starts a break of 3 minutes (a setting) when the kiosk can't add or vote, shown with a countdown; after it, all 8 are free again. Its requests say "Added at the kiosk".
@@ -244,7 +265,7 @@ GuildFM runs unattended on an always-on machine in the office. How to set it up 
 - **When things fail**, the music keeps playing. The speakers being offline is retried every few seconds, and a room that doesn't answer doesn't stop an announcement in the others. If the AI can't pick songs, stations play songs from before (see AI Radio). If a voice can't be made, the DJ goes quiet, and announcements fall back to an OpenAI voice. The weather, the news and covers are left out until they can be had.
 - **Logs** go to the console, which is the system journal when GuildFM runs as a service, and the latest warnings and errors show on the Status page.
 - **Backups**: once a day, a zip of the database and the uploaded media (jingles, covers and profile photos), the last 14 kept, in `data/backups` or wherever `BACKUP_DIR` in `.env` says. `guildfm backup` (or `make backup`) makes one straight away. Restoring is unzipping one into the data folder while GuildFM is stopped.
-- **Clearing out**: speech clips nobody has used for 30 days are deleted once a day.
+- **Clearing out**: speech clips nobody has used for 30 days are deleted once a day. Yesterday's chats with the DJ are deleted, and listener messages, announcement requests and turned-down tries go after 30 days.
 - **Reaching it**: the machine is named `guildfm`, so people open `http://guildfm.local` (mDNS, on port 80). Browsers only offer to install GuildFM as an app over HTTPS; on plain HTTP, iPhones can still add it to the home screen, and Android and desktop get a shortcut that opens a browser tab. HTTPS would need a hostname on a company domain, since a `.local` name can't get a certificate browsers trust.
 
 ## Settings (admin)
@@ -260,6 +281,7 @@ GuildFM runs unattended on an always-on machine in the office. How to set it up 
 - Weather location (default: Carlisle, Cumbria, UK).
 - Announcement voice.
 - Monitor mode (default: off). See Playback.
+- Talk to the DJ (default: off), who can chat (admins only, curators and admins, or everyone; default: admins only), listener messages on air (default: on), and the people it takes to steer (default: 3). See Talk to the DJ.
 - Kiosk: its places (default: 8), the break when they're all taken (default: 3 minutes), and its look (dark or light, default: dark). See Kiosk.
 
 ## Technical Notes

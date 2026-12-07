@@ -66,6 +66,7 @@ The rule for everything below: **the DJ can't do anything the person couldn't do
 - **The DJ reads it out**, in their own voice, as a clip of its own after the current song, without waiting for a link. The approved words are read as approved, with a line before and after in the DJ's style ("Quick one for everyone in the building..."), and those lines go through moderation too.
 - Read by the host who took it in the chat if they're still on air, otherwise whoever is. A stand-in covering reads it in theirs. If no DJ is on air by then (a playlist came on), the announcement voice reads it, as now.
 - Logged with the other announcements.
+- Each person can have one waiting at a time, and send three a day, as for listener messages. An admin's own still shows as a draft first, with **Read it out** in place of **Send for approval**.
 
 ### Steering the music
 
@@ -74,6 +75,7 @@ The rule for everything below: **the DJ can't do anything the person couldn't do
 - **Curators and admins: straight away** (the Switch source permission, since they can already change the station), in whatever words they like. The station throws away the songs it picked ahead and picks a new batch with the nudge, so everything after the song already lined up follows it. The DJ owns up to it at the next link.
 - **Everyone else:** the DJ takes note, in character. It counts when three people (a setting) ask for the same thing within 15 minutes, and then it takes effect as a curator's does, and the DJ says on air that people asked for it. To count them, the AI files each nudge under one of a short list (livelier, calmer, older, newer). Anything else from them is just chat and doesn't steer.
 - A nudge lasts an hour, or until the station goes off or the next line-up show starts. A newer one replaces it, and an admin can say "back to normal".
+- The chat shows how many have asked ("Livelier: 1 of 3 people asked"), and tells the others who asked when it takes effect. Curators and admins get **Back to normal** beside their nudge's chip, or can say so. On an all-talk station there's no music to steer, and the DJ says so.
 
 ### Questions
 

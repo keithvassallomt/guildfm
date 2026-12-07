@@ -1,27 +1,27 @@
 """The request queue: what's on, what's next, and what everyone is voting on."""
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from guildfm import kiosk
-from guildfm.api.playlists import AlbumIn, album_songs
+from guildfm import actions, kiosk
+from guildfm.api.playlists import AlbumIn
 from guildfm.api.schemas import PersonOut, TrackOut
 from guildfm.auth import ActiveUser, require
 from guildfm.db import get_session
-from guildfm.models import EntryState, PlaylistTrack, QueueEntry, Role, Track, User, Vote
-from guildfm.permissions import Permission, can
+from guildfm.models import EntryState, PlaylistTrack, QueueEntry, Track, User, Vote
+from guildfm.permissions import Permission
 from guildfm.playlists import best_voted, current_source, tracks_of
 from guildfm.playlists import upcoming as upcoming_songs
 from guildfm.prefs import get_pref
 from guildfm.queue import QueueEngine, Tally, in_order, recent_plays, tallies, waiting
-from guildfm.spotify import SpotifyError, remember
 
 router = APIRouter(prefix="/queue")
 Db = Annotated[AsyncSession, Depends(get_session)]
@@ -199,13 +199,18 @@ async def view(db: AsyncSession, viewer: User, queue: QueueEngine) -> QueueOut:
     )
 
 
+@contextmanager
+def refused_as_http() -> Iterator[None]:
+    """The app saying no (actions.py), as an HTTP error."""
+    try:
+        yield
+    except actions.Refused as error:
+        raise HTTPException(error.status, error.message) from None
+
+
 async def waiting_entry(db: AsyncSession, entry_id: int) -> QueueEntry:
-    entry = await db.get(QueueEntry, entry_id)
-    if entry is None:
-        raise HTTPException(404, "That request isn't in the queue any more.")
-    if entry.state != EntryState.WAITING:
-        raise HTTPException(409, "That one's already on its way to the speakers.")
-    return entry
+    with refused_as_http():
+        return await actions.waiting_entry(db, entry_id)
 
 
 @router.get("")
@@ -219,61 +224,9 @@ class RequestIn(BaseModel):
 
 @router.post("", status_code=201)
 async def add(body: RequestIn, user: Requester, request: Request, db: Db) -> QueueOut:
-    queue = engine(request)
-    track = await db.get(Track, body.track_id)
-    if track is None:
-        try:
-            found = await request.app.state.spotify.track(body.track_id)
-        except SpotifyError as error:
-            raise HTTPException(502, str(error)) from None
-        if found is None:
-            raise HTTPException(404, "Spotify doesn't have that track.")
-        await remember(db, [found])
-        track = await db.get(Track, body.track_id)
-    if track.explicit and not await get_pref(db, "allow_explicit"):
-        raise HTTPException(403, "Explicit tracks are turned off.")
-
-    at_kiosk = kiosk.is_kiosk(user)
-    async with queue.lock:
-        if await db.scalar(select(QueueEntry.id).where(QueueEntry.track_id == track.id)):
-            raise HTTPException(409, "That song is already in the queue.")
-        now = time.time()
-        if at_kiosk:
-            # The kiosk has places and breaks instead of a cap.
-            await kiosk.check_room(db, user, now)
-        else:
-            cap = await get_pref(db, "request_cap")
-            # Songs queued with the rest of their album don't count.
-            mine = await db.scalar(
-                select(func.count())
-                .select_from(QueueEntry)
-                .where(QueueEntry.requested_by == user.id, QueueEntry.album_id.is_(None))
-            )
-            # Admins have no cap.
-            if mine >= cap and user.role != Role.ADMIN:
-                raise HTTPException(
-                    409,
-                    f"You have {cap} requests in the queue already. Add more once one has played.",
-                )
-        db.add(QueueEntry(track_id=track.id, requested_by=user.id, added_at=now))
-        try:
-            await db.commit()
-        except IntegrityError:
-            raise HTTPException(409, "That song is already in the queue.") from None
-        if at_kiosk:
-            await kiosk.after_request(db, user, now)
-
-    queue.note(
-        f"Someone at the kiosk requested {track.title}"
-        if at_kiosk
-        else f"{user.display_name} requested {track.title}"
-    )
-    await queue.changed()
-    # If the speakers had run out of things to play, or GuildFM opened with nothing to play,
-    # this starts the new request.
-    await queue.keep_fed()
-    await request.app.state.schedule.try_start()
-    return await view(db, user, queue)
+    with refused_as_http():
+        await actions.request_song(request.app.state, db, user, body.track_id)
+    return await view(db, user, engine(request))
 
 
 class FavouriteOut(BaseModel):
@@ -315,37 +268,9 @@ class AlbumQueuedOut(BaseModel):
 async def add_album(body: AlbumIn, user: Curator, request: Request, db: Db) -> AlbumQueuedOut:
     """Every song on an album, in order, as the curator's requests. They don't count towards
     the request cap, and votes move them like any other request."""
-    queue = engine(request)
-    album, tracks = await album_songs(db, request, body.album_id)
-    if not tracks:
-        raise HTTPException(409, "None of that album's songs can play here.")
-    async with queue.lock:
-        queued = set(await db.scalars(select(QueueEntry.track_id)))
-        adding = [track for track in tracks if track.id not in queued]
-        if not adding:
-            raise HTTPException(409, "Every song on that album is already in the queue.")
-        now = time.time()
-        for number, track in enumerate(adding):
-            # A moment apart, so with equal votes they play in the album's order.
-            db.add(
-                QueueEntry(
-                    track_id=track.id,
-                    requested_by=user.id,
-                    added_at=now + number / 1000,
-                    album_id=body.album_id,
-                )
-            )
-        try:
-            await db.commit()
-        except IntegrityError:
-            raise HTTPException(409, "One of those songs was added just now. Try again.") from None
-
-    songs = f"{len(adding)} {'song' if len(adding) == 1 else 'songs'}"
-    queue.note(f"{user.display_name} queued {album.name} by {album.artists} ({songs})")
-    await queue.changed()
-    await queue.keep_fed()
-    await request.app.state.schedule.try_start()
-    return AlbumQueuedOut(queue=await view(db, user, queue), added=len(adding))
+    with refused_as_http():
+        queued = await actions.request_album(request.app.state, db, user, body.album_id)
+    return AlbumQueuedOut(queue=await view(db, user, engine(request)), added=queued.added)
 
 
 class VoteIn(BaseModel):
@@ -403,40 +328,9 @@ async def vote(entry_id: int, body: VoteIn, user: Voter, request: Request, db: D
 
 @router.delete("/{entry_id}")
 async def remove(entry_id: int, user: ActiveUser, request: Request, db: Db) -> QueueOut:
-    queue = engine(request)
-    async with queue.lock:
-        entry = await db.get(QueueEntry, entry_id)
-        if entry is None:
-            raise HTTPException(404, "That request isn't in the queue any more.")
-        own = entry.requested_by == user.id
-        at_kiosk = kiosk.is_kiosk(user)
-        if at_kiosk:
-            # The kiosk can only take its own request back, just after adding it.
-            if not own:
-                raise HTTPException(403, "You can only remove your own requests.")
-            kiosk.check_undo(entry, time.time())
-        else:
-            allowed = Permission.REMOVE_OWN_TRACKS if own else Permission.MANAGE_QUEUE
-            if not can(user.role, allowed):
-                raise HTTPException(403, "You can only remove your own requests.")
-        entry = await waiting_entry(db, entry_id)
-        title = entry.track.title
-        await db.delete(entry)
-        if at_kiosk:
-            # That gives a place back, so taking back the request that started a break ends it.
-            user.kiosk_break_until = None
-        await db.commit()
-
-    if at_kiosk:
-        queue.note(f"Someone at the kiosk took {title} back")
-    else:
-        queue.note(
-            f"{user.display_name} removed {title}"
-            if own
-            else f"{user.display_name} took {title} out of the queue"
-        )
-    await queue.changed()
-    return await view(db, user, queue)
+    with refused_as_http():
+        await actions.take_back(request.app.state, db, user, entry_id)
+    return await view(db, user, engine(request))
 
 
 class MoveIn(BaseModel):

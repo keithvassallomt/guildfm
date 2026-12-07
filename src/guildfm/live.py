@@ -42,6 +42,19 @@ class LiveHub:
         for websocket in dead:
             self.disconnect(websocket)
 
+    async def send_to(self, user_id: int, event: str, data: dict[str, Any] | None = None) -> None:
+        """Send an event to every page one person has open, such as their chat with the DJ."""
+        dead = []
+        for websocket, owner in list(self._clients.items()):
+            if owner != user_id:
+                continue
+            try:
+                await self.send(websocket, event, data)
+            except Exception:
+                dead.append(websocket)
+        for websocket in dead:
+            self.disconnect(websocket)
+
     async def sign_out_user(self, user_id: int) -> None:
         """Close every connection a user has open, after a password reset or deletion."""
         for websocket, owner in list(self._clients.items()):

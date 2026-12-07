@@ -154,6 +154,9 @@ class Spoken:
     # The avatars of whoever's talking, for Now Playing: the DJ's, a stand-in's or a talk
     # show's hosts'.
     avatars: tuple[str, ...] = ()
+    # For an announcement someone asked the DJ for: told how it went, with why it didn't play
+    # (None when it did), and whether it only went into the speakers' queue so far.
+    on_done: Callable[[str | None, bool], Awaitable[None]] | None = None
 
 
 class Announcer:
@@ -196,6 +199,12 @@ class Announcer:
             async with self._sessions() as db:
                 voice = await get_pref(db, "announcement_voice")
         return await self._speech.say(text, voice, INSTRUCTIONS)
+
+    async def in_announcement_voice(self, text: str) -> Clip:
+        """`text` read out in the announcement voice from settings, ready for the speakers."""
+        async with self._sessions() as db:
+            voice = await get_pref(db, "announcement_voice")
+        return await self._read_out(text, voice)
 
     async def _read_out(self, text: str, voice: str, instructions: str = INSTRUCTIONS) -> Clip:
         """Like `speak`, for an announcement that's going on the speakers: if ElevenLabs fails,
@@ -364,8 +373,9 @@ class Announcer:
             )
         )
 
-    async def _record(self, results: list[tuple[Spoken, str | None]]) -> None:
-        """Log how each announcement went: None for played, or why it didn't."""
+    async def _record(self, results: list[tuple[Spoken, str | None]], queued: bool = False) -> None:
+        """Log how each announcement went: None for played, or why it didn't. `queued` when
+        they've only gone into the speakers' queue so far."""
         results = [(spoken, problem) for spoken, problem in results if not spoken.dj]
         if not results:
             return
@@ -374,6 +384,12 @@ class Announcer:
                 self._log(db, spoken.text, spoken.rooms, problem)
             await db.commit()
         await self._hub.broadcast("announcements", {})
+        for spoken, problem in results:
+            if spoken.on_done is not None:
+                try:
+                    await spoken.on_done(problem, queued and problem is None)
+                except Exception:
+                    log.exception("Couldn't say how an announcement went")
 
     # Delivery
 
@@ -494,7 +510,7 @@ class Announcer:
                     )
                     await controller.queue_before(item, spoken.for_key, kind)
                 else:
-                    item = clip_item(url, "Announcement", seconds=seconds)
+                    item = clip_item(url, "Announcement", seconds=seconds, avatars=spoken.avatars)
                     await controller.queue_announcement(item)
             except NotInControl:
                 problem = MISSED.get(controller.status, MISSED[Status.STOPPED])
@@ -506,7 +522,7 @@ class Announcer:
                 break
             queued.append(spoken)
         # In the log once it's on the speakers' queue: it plays when the song ends.
-        await self._record([(spoken, None) for spoken in queued])
+        await self._record([(spoken, None) for spoken in queued], queued=True)
         return refused
 
     async def _between_songs(self, items: list[Spoken]) -> None:

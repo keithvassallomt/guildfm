@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { NavLink } from "react-router";
 import type { Permission } from "../api";
 import { useAuth } from "../auth/AuthProvider";
+import { useWaitingAnnouncements } from "../chat/useWaitingAnnouncements";
 import { useVersion } from "../live/useVersion";
 import { SnowCap } from "../season/SnowCap";
 import { Icon, type IconName } from "./Icon";
@@ -50,6 +51,9 @@ export function Navigation() {
   const wide = useWide();
   const version = useVersion();
   const allowed = (page: Page) => !page.needs || can(page.needs);
+  // Announcements waiting for approval: beside Announcements in the sidebar, on Admin on phones.
+  const waiting = useWaitingAnnouncements()?.length ?? 0;
+  const counted = (to: string) => (to === "/admin/announcements" || (!wide && to === "/admin") ? waiting : 0);
 
   return (
     <nav aria-label="Main" className={styles.nav}>
@@ -76,6 +80,11 @@ export function Navigation() {
                     {/* At Christmas, snow on the sidebar's current page. */}
                     {wide && isActive && <SnowCap scale={0.7} />}
                     <Icon name={tab.icon} />
+                    {counted(tab.to) > 0 && (
+                      <span className={styles.count} aria-label={`${waiting} waiting for approval`}>
+                        {waiting}
+                      </span>
+                    )}
                     {tab.short ? (
                       <>
                         <span className={styles.long}>{tab.label}</span>
@@ -95,6 +104,11 @@ export function Navigation() {
                     className={({ isActive }) => `${styles.under} ${isActive ? styles.underActive : ""}`}
                   >
                     {page.label}
+                    {counted(page.to) > 0 && (
+                      <span className={styles.count} aria-label={`${waiting} waiting for approval`}>
+                        {waiting}
+                      </span>
+                    )}
                   </NavLink>
                 ))}
             </Fragment>
