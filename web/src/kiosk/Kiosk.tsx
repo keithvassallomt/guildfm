@@ -11,6 +11,7 @@ import {
   api,
   errorText,
   type Favourite,
+  type Play,
   type QueueEntry,
   type QueueState,
   type SearchTrack,
@@ -19,6 +20,7 @@ import {
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { ownClip } from "../live/status";
+import { useHistory } from "../live/useHistory";
 import { clock, usePlayback } from "../live/usePlayback";
 import { useQueue } from "../live/useQueue";
 import { bigArt, QR_PATH } from "./art";
@@ -30,6 +32,11 @@ const ROOT_SIZE = "min(calc(min(100vw, 75vh) / 108), calc(100vh / 192))";
 /** A song that joined Best Voted this recently is celebrated when the kiosk sees it. */
 const JUST_JOINED_MS = 20_000;
 const STAR = "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z";
+/** Covers on a full wall: two rows of three. Below that, the rest of the last row holds an open slot
+ * and "Just played". */
+const FULL_WALL = 6;
+/** Songs in the "Just played" list. */
+const JUST_PLAYED = 3;
 
 type Box = { x: number; y: number; w: number; h: number };
 type Flight = { id: number; kind: "add" | "next"; art: string | null; from: Box; to: Box };
@@ -71,6 +78,23 @@ function minutesText(seconds: number): string {
   return `${words[minutes] ?? minutes}-minute`;
 }
 
+type Played = { play: Play; ago: string };
+
+/** The last few songs that finished, newest first. Plays are recorded as songs start, so the newest
+ * is usually the one on the record; each ended when the next began, or after its own length if
+ * that came first (the DJ talking in between). */
+function justPlayed(plays: Play[], playing: string | null, now: number): Played[] {
+  const from = plays[0] && plays[0].track.id === playing ? 1 : 0;
+  return plays.slice(from, from + JUST_PLAYED).map((play, index) => {
+    const started = Date.parse(play.played_at);
+    const after = plays[from + index - 1];
+    const ended = Math.min(after ? Date.parse(after.played_at) : now, started + play.track.duration * 1000);
+    const minutes = Math.floor((now - ended) / 60_000);
+    const ago = minutes < 1 ? "JUST NOW" : minutes < 60 ? `${minutes} MIN AGO` : `${Math.floor(minutes / 60)} HR AGO`;
+    return { play, ago };
+  });
+}
+
 /** Who put a song on, as the kiosk says it. */
 function byLine(entry: QueueEntry): string {
   if (entry.mine) return "Added at the kiosk";
@@ -85,6 +109,7 @@ function byLine(entry: QueueEntry): string {
 export default function Kiosk() {
   const { queue, apply, refresh } = useQueue();
   const { state: playback, receivedAt } = usePlayback();
+  const { plays } = useHistory();
   const root = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
   const addIcon = useRef<HTMLSpanElement>(null);
@@ -251,6 +276,17 @@ export default function Kiosk() {
         ? `2 songs left before a ${breakName} break`
         : `${left} of ${places} songs left from the kiosk`;
 
+  // The wall's empty cells. Until two rows are full, the rest of the last row holds an open slot to
+  // add a song from, then "Just played" in whatever is left, with the next songs' covers rising
+  // faintly behind.
+  const cards = wall.length + (source ? upcoming.length : 0);
+  const spare = cards >= FULL_WALL ? 0 : 3 - (cards % 3);
+  const played = justPlayed(plays ?? [], queue?.playing?.track.id ?? null, serverNow);
+  const slotLine = !source ? "Tap to pick one" : source.kind === "station" ? "Plays before the radio" : "Plays before the playlist";
+  const floating = [...wall, ...(source ? upcoming : [])]
+    .map((card) => card.track.art_url)
+    .filter((url): url is string => !!url);
+
   /** A tap on a thumb: its "+1" and burst, straight away. */
   const tapped = (card: string, up: boolean, event: MouseEvent<HTMLButtonElement>) => {
     const id = next();
@@ -307,6 +343,12 @@ export default function Kiosk() {
     setRipples((all) => [...all, { id, x, y }]);
     window.setTimeout(() => setRipples((all) => all.filter((r) => r.id !== id)), 650);
     window.setTimeout(() => setPicker(true), 200);
+  };
+
+  // The open slot on the wall opens the picker too, after its press shows.
+  const openFromSlot = () => {
+    if (onBreak) return;
+    window.setTimeout(() => setPicker(true), reducedMotion() ? 0 : 160);
   };
 
   // A picked cover flies into the Add button, then the song drops into the wall.
@@ -383,6 +425,10 @@ export default function Kiosk() {
     change?.phase === "out"
       ? bigArt(change.old?.track.art_url ?? null)
       : bigArt(hero?.track.art_url ?? (ours ? null : (track?.art_url ?? null)));
+  // Whoever's talking, their face on the record in place of GuildFM's logo: the DJ, a stand-in or a
+  // talk show's two hosts, and the DJ reading out an announcement asked for in the chat.
+  const faces = talking && (playback.dj_talking || playback.announcing) ? playback.clip_avatars : [];
+  const washArt = faces[0] ?? heroArt;
   // While GuildFM's own sound is on between songs: who's talking, or what it is.
   const clip =
     talking && !hero && playback
@@ -411,9 +457,9 @@ export default function Kiosk() {
       onContextMenu={(event) => event.preventDefault()}
     >
       <div aria-hidden="true" key={changes} className={`${k.backdrop} ${changes ? k.backdropIn : ""}`}>
-        {heroArt && (
+        {washArt && (
           <div className={k.wash}>
-            <img src={heroArt} alt="" />
+            <img src={washArt} alt="" />
           </div>
         )}
         <div className={k.record}>
@@ -453,7 +499,13 @@ export default function Kiosk() {
               party && !change ? k.labelGold : "",
             ].join(" ")}
           >
-            {talking || !heroArt ? (
+            {faces.length > 0 ? (
+              <span className={k.labelFaces}>
+                {faces.map((face) => (
+                  <img key={face} src={face} alt="" />
+                ))}
+              </span>
+            ) : talking || !heroArt ? (
               <span className={k.labelLogo}>
                 <Logo />
               </span>
@@ -462,8 +514,13 @@ export default function Kiosk() {
                 <WholeCover art={heroArt} />
               </div>
             )}
-            <span aria-hidden="true" className={k.labelSheen} />
-            <span aria-hidden="true" className={k.spindle} />
+            {/* No sheen ring or spindle hole across a face. */}
+            {faces.length === 0 && (
+              <>
+                <span aria-hidden="true" className={k.labelSheen} />
+                <span aria-hidden="true" className={k.spindle} />
+              </>
+            )}
             {hero?.best_voted_at && !talking && (
               <span className={k.labelBadge}>
                 <Star />
@@ -506,141 +563,166 @@ export default function Kiosk() {
       </section>
 
       <section aria-label="Up next" className={k.wall}>
+        <div aria-hidden="true" className={`${k.floaters} ${spare === 0 ? k.floatersOff : ""}`}>
+          {FLOATERS.map((spec, index) => (
+            <Floater key={index} spec={spec} index={index} covers={floating} />
+          ))}
+        </div>
         <div className={k.wallHead}>
           <h2 className={k.wallTitle}>Up next</h2>
           <span className={k.wallHint}>
-            {wall.length === 0 && source && upcoming.length > 0
-              ? `Coming up from ${source.name}. ${thumbsDownText(source.skip_at)} skips a song.`
-              : `Tap a thumb to vote. The kiosk gets ${kiosk?.votes === 1 ? "one vote" : "two votes"} a song.`}
+            {cards === 0
+              ? "Nothing's waiting yet."
+              : wall.length === 0 && source && upcoming.length > 0
+                ? `Coming up from ${source.name}. ${thumbsDownText(source.skip_at)} skips a song.`
+                : `Tap a thumb to vote. The kiosk gets ${kiosk?.votes === 1 ? "one vote" : "two votes"} a song.`}
           </span>
         </div>
         <div className={`${k.wallScroll} ${onBreak ? k.wallDim : ""}`}>
-          {wall.length === 0 && upcoming.length === 0 ? (
-            <p className={k.empty}>Nothing's waiting. Tap Add a song to pick the next one.</p>
-          ) : (
-            <div className={k.grid}>
-              {wall.map((entry, index) => {
-                const until = entry.undo_until ? Date.parse(entry.undo_until) : 0;
-                const fresh = until > serverNow && !leaving.has(entry.id);
-                const secs = Math.ceil((until - serverNow) / 1000);
-                const locked = entry.state === "next";
+          <div className={k.grid}>
+            {wall.map((entry, index) => {
+              const until = entry.undo_until ? Date.parse(entry.undo_until) : 0;
+              const fresh = until > serverNow && !leaving.has(entry.id);
+              const secs = Math.ceil((until - serverNow) / 1000);
+              const locked = entry.state === "next";
+              return (
+                <div
+                  key={entry.id}
+                  data-card={cardKey({ entry })}
+                  data-track={entry.track.id}
+                  className={[
+                    k.card,
+                    leaving.has(entry.id) ? k.cardOut : fresh ? k.cardIn : "",
+                    flight?.kind === "next" && queue?.playing?.id === entry.id ? k.cardLifted : "",
+                  ].join(" ")}
+                >
+                  <div className={`${k.cover} ${fresh ? k.coverFresh : ""}`}>
+                    {entry.track.art_url && <img src={bigArt(entry.track.art_url) ?? undefined} alt="" />}
+                    <span className={k.place}>{index + 1}</span>
+                    {locked ? (
+                      <span className={k.mark}>
+                        <Icon name="lock" size={18} />
+                        NEXT
+                      </span>
+                    ) : (
+                      entry.mine && !fresh && <span className={k.mark}>KIOSK</span>
+                    )}
+                    {fresh ? (
+                      <button
+                        type="button"
+                        className={k.undo}
+                        onClick={() => undo(entry)}
+                        aria-label={`Undo adding ${entry.track.title}, ${secs} seconds left`}
+                      >
+                        <span className={k.ring}>
+                          <svg viewBox="0 0 36 36" aria-hidden="true">
+                            <circle cx="18" cy="18" r="15" fill="none" className={k.ringTrack} strokeWidth="3.5" />
+                            <circle
+                              cx="18"
+                              cy="18"
+                              r="15"
+                              fill="none"
+                              className={k.ringLeft}
+                              strokeWidth="3.5"
+                              strokeLinecap="round"
+                              strokeDasharray="94.25"
+                              strokeDashoffset={94.25 * (1 - Math.max(0, until - serverNow) / ((kiosk?.undo_seconds ?? 10) * 1000))}
+                            />
+                          </svg>
+                          {secs}
+                        </span>
+                        Undo
+                      </button>
+                    ) : (
+                      !locked &&
+                      !leaving.has(entry.id) && (
+                        <div className={k.pills}>
+                          {thumbFor(entry, "up")}
+                          {thumbFor(entry, "down")}
+                        </div>
+                      )
+                    )}
+                  </div>
+                  <div className={k.cardText}>
+                    <span className={k.cardTitle}>{entry.track.title}</span>
+                    <span className={k.cardArtist}>{entry.track.artists}</span>
+                    <span className={`${k.cardBy} ${fresh ? k.cardByFresh : ""}`}>
+                      {fresh ? `Just added · ${ordinal(index + 1)} in line` : byLine(entry)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            {source &&
+              upcoming.map((song, index) => {
+                // Where the requests end, a bracket frames the first of what comes after.
+                const first = index === 0 && wall.length > 0;
                 return (
                   <div
-                    key={entry.id}
-                    data-card={cardKey({ entry })}
-                    data-track={entry.track.id}
+                    key={cardKey({ song })}
+                    data-card={cardKey({ song })}
+                    data-track={song.track.id}
                     className={[
                       k.card,
-                      leaving.has(entry.id) ? k.cardOut : fresh ? k.cardIn : "",
-                      flight?.kind === "next" && queue?.playing?.id === entry.id ? k.cardLifted : "",
+                      k.cardUpcoming,
+                      flight?.kind === "next" && queue?.playing?.track.id === song.track.id ? k.cardLifted : "",
                     ].join(" ")}
                   >
-                    <div className={`${k.cover} ${fresh ? k.coverFresh : ""}`}>
-                      {entry.track.art_url && <img src={bigArt(entry.track.art_url) ?? undefined} alt="" />}
-                      <span className={k.place}>{index + 1}</span>
-                      {locked ? (
-                        <span className={k.mark}>
-                          <Icon name="lock" size={18} />
-                          NEXT
-                        </span>
-                      ) : (
-                        entry.mine && !fresh && <span className={k.mark}>KIOSK</span>
-                      )}
-                      {fresh ? (
-                        <button
-                          type="button"
-                          className={k.undo}
-                          onClick={() => undo(entry)}
-                          aria-label={`Undo adding ${entry.track.title}, ${secs} seconds left`}
-                        >
-                          <span className={k.ring}>
-                            <svg viewBox="0 0 36 36" aria-hidden="true">
-                              <circle cx="18" cy="18" r="15" fill="none" className={k.ringTrack} strokeWidth="3.5" />
-                              <circle
-                                cx="18"
-                                cy="18"
-                                r="15"
-                                fill="none"
-                                className={k.ringLeft}
-                                strokeWidth="3.5"
-                                strokeLinecap="round"
-                                strokeDasharray="94.25"
-                                strokeDashoffset={94.25 * (1 - Math.max(0, until - serverNow) / ((kiosk?.undo_seconds ?? 10) * 1000))}
-                              />
-                            </svg>
-                            {secs}
-                          </span>
-                          Undo
-                        </button>
-                      ) : (
-                        !locked &&
-                        !leaving.has(entry.id) && (
-                          <div className={k.pills}>
-                            {thumbFor(entry, "up")}
-                            {thumbFor(entry, "down")}
-                          </div>
-                        )
-                      )}
+                    {first && <span aria-hidden="true" className={k.bracket} />}
+                    <div className={k.cover}>
+                      {song.track.art_url && <img src={bigArt(song.track.art_url) ?? undefined} alt="" />}
+                      <span className={k.place}>{wall.length + index + 1}</span>
+                      <span className={`${k.mark} ${k.markSource}`}>
+                        {source.kind === "station" ? "RADIO" : "PLAYLIST"}
+                      </span>
+                      <div className={k.pills}>
+                        <span aria-hidden="true" className={k.pillGap} />
+                        <Thumb
+                          title={song.track.title}
+                          card={cardKey({ song })}
+                          kind="down"
+                          count={song.down}
+                          mine={song.kiosk_down}
+                          votes={kiosk?.votes ?? 2}
+                          paused={onBreak}
+                          flashes={flashes}
+                          onTap={(event) => thumbDown(song, event)}
+                        />
+                      </div>
                     </div>
                     <div className={k.cardText}>
-                      <span className={k.cardTitle}>{entry.track.title}</span>
-                      <span className={k.cardArtist}>{entry.track.artists}</span>
-                      <span className={`${k.cardBy} ${fresh ? k.cardByFresh : ""}`}>
-                        {fresh ? `Just added · ${ordinal(index + 1)} in line` : byLine(entry)}
+                      <span className={k.cardTitle}>{song.track.title}</span>
+                      <span className={k.cardArtist}>{song.track.artists}</span>
+                      <span className={`${k.cardBy} ${first ? k.cardByThen : ""}`}>
+                        {first ? `Then from ${source.name}` : `From ${source.name}`}
                       </span>
                     </div>
                   </div>
                 );
               })}
-              {source &&
-                upcoming.map((song, index) => {
-                  // Where the requests end, a bracket frames the first of what comes after.
-                  const first = index === 0 && wall.length > 0;
-                  return (
-                    <div
-                      key={cardKey({ song })}
-                      data-card={cardKey({ song })}
-                      data-track={song.track.id}
-                      className={[
-                        k.card,
-                        k.cardUpcoming,
-                        flight?.kind === "next" && queue?.playing?.track.id === song.track.id ? k.cardLifted : "",
-                      ].join(" ")}
-                    >
-                      {first && <span aria-hidden="true" className={k.bracket} />}
-                      <div className={k.cover}>
-                        {song.track.art_url && <img src={bigArt(song.track.art_url) ?? undefined} alt="" />}
-                        <span className={k.place}>{wall.length + index + 1}</span>
-                        <span className={`${k.mark} ${k.markSource}`}>
-                          {source.kind === "station" ? "RADIO" : "PLAYLIST"}
-                        </span>
-                        <div className={k.pills}>
-                          <span aria-hidden="true" className={k.pillGap} />
-                          <Thumb
-                            title={song.track.title}
-                            card={cardKey({ song })}
-                            kind="down"
-                            count={song.down}
-                            mine={song.kiosk_down}
-                            votes={kiosk?.votes ?? 2}
-                            paused={onBreak}
-                            flashes={flashes}
-                            onTap={(event) => thumbDown(song, event)}
-                          />
-                        </div>
-                      </div>
-                      <div className={k.cardText}>
-                        <span className={k.cardTitle}>{song.track.title}</span>
-                        <span className={k.cardArtist}>{song.track.artists}</span>
-                        <span className={`${k.cardBy} ${first ? k.cardByThen : ""}`}>
-                          {first ? `Then from ${source.name}` : `From ${source.name}`}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          )}
+            {spare > 0 && (
+              <button
+                type="button"
+                data-card="slot"
+                className={k.slot}
+                disabled={onBreak}
+                onClick={openFromSlot}
+                aria-label="Add a song"
+              >
+                <span className={k.slotBox}>
+                  <span aria-hidden="true" className={k.slotSweep} />
+                  <span aria-hidden="true" className={k.slotPlus}>
+                    <Icon name="plus" strokeWidth={2.4} />
+                  </span>
+                </span>
+                <span className={k.cardText}>
+                  <span className={k.cardTitle}>Your song here</span>
+                  <span className={k.cardArtist}>{slotLine}</span>
+                </span>
+              </button>
+            )}
+            {spare > 1 && played.length > 0 && <JustPlayed items={played} span={spare - 1} />}
+          </div>
         </div>
 
         {onBreak && (
@@ -759,6 +841,109 @@ function WholeCover({ art, style }: { art: string; style?: CSSProperties }) {
       </div>
       <img src={art} alt="" className={`${k.fit} ${k.soft} ${k.fitImg}`} style={style} />
     </>
+  );
+}
+
+type FloatSpec = { x: number; size: number; seconds: number; drift: number };
+/** Where each floating cover rises (% across), its size (rem), how long it takes and how far it
+ * drifts sideways on the way (rem). Uneven, so they never line up. */
+const FLOATERS: FloatSpec[] = [
+  { x: 6, size: 10, seconds: 26, drift: 4 },
+  { x: 24, size: 7, seconds: 31, drift: -3 },
+  { x: 40, size: 12, seconds: 23, drift: 5 },
+  { x: 57, size: 8, seconds: 35, drift: -4 },
+  { x: 72, size: 11, seconds: 28, drift: 3 },
+  { x: 87, size: 7.5, seconds: 33, drift: -5 },
+  { x: 32, size: 9, seconds: 39, drift: 2 },
+];
+
+/** One of the next songs' covers rising faintly behind the wall, over and over. It takes up a new
+ * cover only between climbs, while it's out of sight, so none changes on the way up. */
+function Floater({ spec, index, covers }: { spec: FloatSpec; index: number; covers: string[] }) {
+  const latest = useRef(covers);
+  latest.current = covers;
+  const climbs = useRef(0);
+  const [src, setSrc] = useState<string | null>(covers.length ? covers[index % covers.length] : null);
+  useEffect(() => {
+    if (!src && covers.length) setSrc(covers[index % covers.length]);
+  }, [src, covers.length, index]);
+  const climbAgain = () => {
+    climbs.current += 1;
+    const all = latest.current;
+    setSrc(all.length ? all[(index + climbs.current * FLOATERS.length) % all.length] : null);
+  };
+  if (!src) return null;
+  const style = {
+    left: `${spec.x}%`,
+    bottom: `-${spec.size + 2}rem`,
+    width: `${spec.size}rem`,
+    height: `${spec.size}rem`,
+    marginLeft: `-${spec.size / 2}rem`,
+    animationDuration: `${spec.seconds}s`,
+    // Already on their way up when the kiosk starts, spread through their climbs.
+    animationDelay: `-${(spec.seconds * (index / FLOATERS.length + 0.07)).toFixed(1)}s`,
+    "--drift": `${spec.drift}rem`,
+  } as CSSProperties;
+  return <img src={src} alt="" className={k.floater} style={style} onAnimationIteration={climbAgain} />;
+}
+
+/** The last few songs that played, in a panel beside the open slot. One that's just finished slides
+ * in at the top and the others move down. */
+function JustPlayed({ items, span }: { items: Played[]; span: number }) {
+  const list = useRef<HTMLOListElement>(null);
+  const tops = useRef(new Map<number, number>());
+  // When the kiosk first saw each play: only ones that arrive while it's open slide in.
+  const seen = useRef<Map<number, number> | null>(null);
+  if (seen.current === null) seen.current = new Map(items.map((item) => [item.play.id, 0]));
+  const now = Date.now();
+  for (const item of items) if (!seen.current.has(item.play.id)) seen.current.set(item.play.id, now);
+
+  const ids = items.map((item) => item.play.id).join(",");
+  useLayoutEffect(() => {
+    if (!list.current) return;
+    const origin = list.current.getBoundingClientRect().top;
+    const rows = Array.from(list.current.querySelectorAll<HTMLElement>("[data-play]"));
+    const after = new Map(rows.map((row) => [Number(row.dataset.play), row.getBoundingClientRect().top - origin]));
+    if (!reducedMotion()) {
+      for (const row of rows) {
+        const was = tops.current.get(Number(row.dataset.play));
+        const is = after.get(Number(row.dataset.play));
+        if (was !== undefined && is !== undefined && Math.abs(was - is) > 1) {
+          row.animate([{ transform: `translateY(${was - is}px)` }, { transform: "none" }], {
+            duration: 560,
+            easing: "cubic-bezier(.2,.8,.2,1)",
+          });
+        }
+      }
+    }
+    tops.current = after;
+  }, [ids]);
+
+  return (
+    <section
+      data-card="played"
+      aria-label="Just played"
+      className={`${k.played} ${span > 1 ? k.playedWide : ""}`}
+      style={{ gridColumn: `span ${span}` }}
+    >
+      <span className={k.playedLabel}>JUST PLAYED</span>
+      <ol ref={list} className={k.playedList}>
+        {items.map(({ play, ago }) => (
+          <li
+            key={play.id}
+            data-play={play.id}
+            className={`${k.playedRow} ${now - (seen.current?.get(play.id) ?? 0) < 900 ? k.playedRowIn : ""}`}
+          >
+            <span className={k.playedArt}>{play.track.art_url && <img src={play.track.art_url} alt="" />}</span>
+            <span className={k.playedText}>
+              <span className={k.playedTitle}>{play.track.title}</span>
+              <span className={k.playedArtist}>{play.track.artists}</span>
+              <span className={k.playedAgo}>{ago}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

@@ -7,6 +7,19 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Kiosk: until two rows of covers fill the wall, the rest of the last row has an open slot
+  that says "Your song here" (tap it to add a song) and a "Just played" list of the last three
+  songs, with the next songs' covers drifting up faintly behind.
+- Kiosk: while the DJ talks, the record shows the DJ's face instead of GuildFM's logo (a talk
+  show's two hosts share it), as Now Playing does.
+
+### Fixed
+
+- Kiosk: the cover on the record sits whole and centred on the label, instead of
+  oversized and off to one side, wobbling round the spindle as it turns.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

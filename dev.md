@@ -40,7 +40,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 28: Christmas
 - [x] Stage 29: Fresh pages
 - [x] Stage 30: DJ avatars
-- [ ] Stage 31: Talk to the DJ
+- [x] Stage 31: Talk to the DJ
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -455,6 +455,9 @@ Goal: a portrait touchscreen in the office where anyone walking past can see wha
 - [x] A smaller record (Keith's pick, 2026-12-04): the label 38rem instead of 48, with the disc, run-out and gold rings to match, a smaller title and tighter gaps, so two whole rows of covers fit on the wall (it held about one and a half)
 - [x] Fixes from its first days in the office (Keith, 2026-12-04): while the DJ talks, the kiosk showed "Nothing on just now", and now shows who's talking (the playback state's new `clip_title`: the DJ's name, a talk show's hosts or a jingle's title) and "On" the station. At a song change the new cover showed on the record for a moment before its flight: between two songs the queue has nothing playing for a moment while the speakers already have the next, and the kiosk fell back to the speakers' cover; the record now keeps the last cover (or GuildFM's logo after the DJ) until the next lifts off the wall
 - [x] Deploy to office box (0.3.5, 2026-12-04, with the keyboard up when Add a song opens)
+- [x] The cover on the record off centre (Keith's find, 2026-12-07): the sharp cover was sized by `.fitImg` (100%) instead of `.fit` (70.71%), so it sat full size and shifted down and right, circling the spindle as the record turned. Since Stage 26; the blurred copy behind it was right. Not yet deployed
+- [x] A fuller wall (Keith's pick, 2026-12-07, C on the [kiosk canvas](https://claude.ai/artifact/6Usctd6yV3vEzTLZXuXf3u), row "The empty wall"): most of the time only the first row has covers. Until two rows are full, the rest of the last row holds an open slot ("Your song here", tap to add, a light sweeping across it) and a "Just played" list of the last three songs from `GET /history` (the newest play skipped while it's the one on the record, each timed from when the next began), with the next songs' covers rising faintly behind the wall, which fade away once it's full. Record edge, radio waves and a speaker grille were tried as the background. Not yet deployed
+- [x] The DJ's face on the record (Keith, 2026-12-07): while the DJ talks, or reads out an announcement from the chat, the label shows the playback state's `clip_avatars` instead of GuildFM's logo, half each for a talk show's two hosts, still and without the spindle hole, and the face tints the wash behind the record. The logo stays for jingles, the announcement voice, and a DJ without an avatar yet. Not yet deployed
 
 Done when: at the office, on the 22-inch portrait touchscreen, someone can vote and add songs with a tap, sees their song land in the queue taking turns with everyone else's, and the kiosk takes a three-minute break after eight songs.
 
@@ -528,6 +531,6 @@ Goal: while a station with a DJ is on, anyone can chat with the DJ from any page
 - [x] Settings, a Talk to the DJ section: on or off (off to start with), who can chat (Admins only, the first choice; Curators and admins; Everyone), listener messages on air on or off, people it takes to steer. Turning it off or narrowing who can chat takes the button away on open pages straight away. All four done
 - [x] Tests, stream.md (a Talk to the DJ section and the permissions table), the help (Talking to the DJ, Announcements) and its screenshots, the changelog. The help also gained a Talk to the DJ section in Settings and pointers from the DJ, requesting, Profile and Admin topics. The screenshots' demo office has a `chat` phase (after `drafts`): Talk to the DJ on for everyone, with Guildbert answering scripted chats (`CHATS` in office.py) and two announcements waiting; new shots `chat-button`, `chat`, `chat-cards`, `chat-steer`, `chat-announcement`, `announcements-waiting`, `listener-messages` and `settings-chat`
 - [x] What's new, with the release (0.4.0, 2026-12-07)
-- [ ] Deploy to office box
+- [x] Deploy to office box (0.4.0, 2026-12-07)
 
 Done when: at the office, someone can ask the DJ for a song from their phone and pick it from cards, hear their listener message read out a few songs later, get an announcement approved and read by the DJ, and see three people's "liven it up" change the music.

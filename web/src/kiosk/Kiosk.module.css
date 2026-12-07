@@ -72,6 +72,14 @@
   --k-gold-text: #f5c451;
   --k-toast-bg: #f6f1ea;
   --k-toast-text: #0e0a08;
+  --k-slot-border: rgba(246, 241, 234, 0.24);
+  --k-slot-bg: rgba(246, 241, 234, 0.035);
+  --k-slot-sweep: rgba(255, 255, 255, 0.1);
+  --k-slot-ring: rgba(255, 138, 61, 0.55);
+  --k-slot-plus: #ff8a3d;
+  --k-played-bg: rgba(246, 241, 234, 0.045);
+  --k-played-border: rgba(246, 241, 234, 0.1);
+  --k-played-art: saturate(0.65) brightness(0.74);
 
   position: relative;
   width: min(100vw, 75vh);
@@ -163,6 +171,14 @@
   --k-gold-text: #8a5d00;
   --k-toast-bg: #1f1714;
   --k-toast-text: #f6f1ea;
+  --k-slot-border: rgba(31, 23, 20, 0.24);
+  --k-slot-bg: rgba(255, 250, 244, 0.55);
+  --k-slot-sweep: rgba(255, 138, 61, 0.16);
+  --k-slot-ring: rgba(196, 86, 11, 0.45);
+  --k-slot-plus: #c4560b;
+  --k-played-bg: rgba(255, 250, 244, 0.72);
+  --k-played-border: #e2d5c8;
+  --k-played-art: saturate(0.7) brightness(0.97);
 }
 
 /* No font or colour here: theme.css already has buttons inherit them, at a weight a button's own
@@ -416,9 +432,8 @@
   mask-composite: intersect;
 }
 
+/* Sized by .fit, the same box as the blurred copy: a width or height here would override it. */
 .fitImg {
-  width: 100%;
-  height: 100%;
   object-fit: cover;
 }
 
@@ -430,6 +445,23 @@
   justify-content: center;
   background: #241c18;
   color: #ff8a3d;
+}
+
+/* While the DJ talks: their face on the label in place of GuildFM's logo, still like the logo. A talk
+   show's two hosts share it, half each, as on Now Playing. */
+.labelFaces {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 0.4rem;
+  background: #241c18;
+}
+
+.labelFaces img {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
 }
 
 .labelLogo svg {
@@ -1083,6 +1115,244 @@
 .outlineButton svg {
   width: 3rem;
   height: 3rem;
+}
+
+/* Until two rows of covers fill the wall, the rest of the last row holds an open slot to add a song
+   from, then "Just played" in what's left. */
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.slotBox {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 2rem;
+  border: 0.3rem dashed var(--k-slot-border);
+  background: var(--k-slot-bg);
+}
+
+/* A light sweeping across the slot every few seconds, and the "+" swelling as it passes. */
+.slotSweep {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--k-slot-sweep), transparent);
+  will-change: transform;
+  animation: sweep 6.4s ease-in-out infinite both;
+}
+
+.slotPlus {
+  position: relative;
+  width: 10.4rem;
+  height: 10.4rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 0.3rem solid var(--k-slot-ring);
+  color: var(--k-slot-plus);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: plusSwell 6.4s ease-in-out 0.6s infinite both;
+}
+
+.slotPlus svg {
+  width: 4.4rem;
+  height: 4.4rem;
+}
+
+.slot .cardTitle {
+  color: var(--k-soft);
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-110%) skewX(-16deg);
+  }
+  24%,
+  100% {
+    transform: translateX(330%) skewX(-16deg);
+  }
+}
+
+@keyframes plusSwell {
+  0%,
+  26%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.07);
+  }
+}
+
+.played {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+  padding: 2.4rem 2.4rem 2.8rem;
+  border-radius: 2rem;
+  background: var(--k-played-bg);
+  border: 0.15rem solid var(--k-played-border);
+}
+
+.playedLabel {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.24em;
+  color: var(--k-break-label);
+}
+
+.playedList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playedRow {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  min-width: 0;
+}
+
+.playedRowIn {
+  animation: rowIn 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.15s both;
+}
+
+@keyframes rowIn {
+  from {
+    transform: translateY(-3rem);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.playedArt {
+  width: 7.2rem;
+  height: 7.2rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: #241c18;
+}
+
+.playedWide .playedArt {
+  width: 8.8rem;
+  height: 8.8rem;
+}
+
+.playedArt img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: var(--k-played-art);
+}
+
+.playedText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.playedTitle,
+.playedArtist {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playedTitle {
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--k-soft);
+}
+
+.playedArtist {
+  font-size: 1.7rem;
+  color: var(--k-by);
+}
+
+.playedAgo {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 1.3rem;
+  letter-spacing: 0.12em;
+  color: var(--k-muted);
+}
+
+/* Behind the wall while it has room to spare: the next songs' covers, small and faint, rising
+   slowly. Only transform and opacity move, so the Pi's compositor does the work. Gone once the
+   wall is full. */
+.floaters {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24rem);
+  mask-image: linear-gradient(180deg, transparent 0, #000 24rem);
+  transition: opacity 1.2s ease;
+}
+
+.floatersOff {
+  opacity: 0;
+}
+
+/* Duration, delay, place and size are set per cover. */
+.floater {
+  position: absolute;
+  border-radius: 1.2rem;
+  object-fit: cover;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: rise 30s linear infinite;
+}
+
+@keyframes rise {
+  0% {
+    transform: translate(0, 0) rotate(-8deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.24;
+  }
+  75% {
+    opacity: 0.16;
+  }
+  100% {
+    transform: translate(var(--drift), -100rem) rotate(8deg);
+    opacity: 0;
+  }
 }
 
 /* The bottom bar: one big way in, and the code for your phone */

@@ -246,6 +246,13 @@ def test_what_the_kiosk_cant_do(client: TestClient, kiosk) -> None:
     assert client.post("/api/playback/skip").status_code == 403
 
 
+def test_the_kiosk_sees_what_played_today(client: TestClient, kiosk) -> None:
+    # For "Just played" on the wall.
+    response = client.get("/api/history?limit=10")
+    assert response.status_code == 200
+    assert response.json()["plays"] == []
+
+
 def test_the_office_favourites_come_from_best_voted(client: TestClient, kiosk) -> None:
     response = client.get("/api/queue/favourites")
     assert response.status_code == 200
