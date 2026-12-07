@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
 ### Added
 
 - Kiosk: until two rows of covers fill the wall, the rest of the last row has an open slot
