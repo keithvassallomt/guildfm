@@ -141,6 +141,10 @@ function ChatPanel({
       onAir.hosts.find((h) => h.name === lastDJ) ??
       onAir.hosts.find((h) => h.id === onAir.answering_id));
   const face = onAir ? faceOf(onAir, host ?? undefined) : null;
+  // The server saves their message before the DJ answers, and the thread reloads with it, so
+  // it's shown once, from the thread, rather than again as the one being sent.
+  const last = messages?.at(-1);
+  const saved = !!sending && last?.kind === "me" && last.text === sending;
 
   const say = async (text: string) => {
     const clean = text.trim();
@@ -245,7 +249,7 @@ function ChatPanel({
             ))}
             {sending && (
               <>
-                <p className={styles.mine}>{sending}</p>
+                {!saved && <p className={styles.mine}>{sending}</p>}
                 <div className={styles.from}>
                   {face && <Avatar name={face.name} url={face.art_url} size={28} />}
                   <span className={styles.dots} role="status" aria-label={`${face?.name ?? "The DJ"} is typing`}>
