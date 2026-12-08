@@ -851,6 +851,17 @@ class PlaybackController:
         await self._fit_crossfade()
         return True
 
+    def clip_before(self, key: str) -> QueueItem | None:
+        """The DJ's line or jingle lined up straight before the song `key`, if neither has
+        started yet."""
+        upcoming = range(self._position, len(self._items))
+        index = next((i for i in upcoming if self._items[i].key == key), None)
+        if index is None or index - 1 < self._position:
+            return None
+        before = self._items[index - 1]
+        clip = self._clips.get(before.key)
+        return before if clip and clip[0] in ("dj", "jingle") and clip[1] == key else None
+
     async def unqueue(self, item: QueueItem) -> None:
         """Take `item` back off the speakers, if it's still to come, with any clips lined up to
         play just before it."""

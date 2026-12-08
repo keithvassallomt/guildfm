@@ -347,6 +347,36 @@ def test_stop_cancels_one_waiting_for_the_song_to_end(client: TestClient, speake
     assert recent(client)[0]["problem"] == "GuildFM was stopped"
 
 
+def test_a_jingle_and_the_dj_go_in_as_one_clip(client: TestClient, speakers, openai, naps) -> None:
+    """The DJ's line comes once the song's jingle is already in the Sonos queue: the two are
+    joined into one clip in its place. The office speakers stopped songs after two in a row."""
+    playing(client, speakers)
+    announcer = client.app.state.announcer
+    (song_2,) = client.app.state.playback.upcoming_keys
+    openai.seconds = 2.0
+    sting = client.portal.call(announcer.speak, "Ba-dum!")
+    openai.seconds = 3.0
+    line = client.portal.call(announcer.speak, "Coming up, Song 2.")
+    clips = lambda: [item.uri for item in speakers.queue if item.uri.startswith("http")]  # noqa: E731
+
+    ident = Spoken("Ident", sting, None, AnnounceMode.AFTER, dj=True, for_key=song_2, jingle=True)
+    announcer.say(ident)
+    tick(client)
+    (alone,) = clips()
+    assert sting.path.name in alone
+
+    dj = Spoken("Coming up, Song 2.", line, None, AnnounceMode.AFTER, dj=True, for_key=song_2)
+    announcer.say(dj)
+    tick(client)
+    (joined,) = clips()
+    assert sting.path.name not in joined and line.path.name not in joined
+    uris = [item.uri for item in speakers.queue]
+    assert spotify_id("fm2") in uris[uris.index(joined) + 1]
+    path = sting.path.parent / joined.rsplit("/", 1)[1]
+    assert mp3_seconds(path.read_bytes()) == pytest.approx(5.0, abs=0.2)
+    assert client.app.state.playback.state()["status"] == "playing"
+
+
 def test_announcements_go_before_the_dj(client: TestClient, speakers, naps) -> None:
     playing(client, speakers)
     announcer = client.app.state.announcer

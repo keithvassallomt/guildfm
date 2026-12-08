@@ -275,7 +275,9 @@ def test_a_show_opens_with_its_ident_and_its_dj(client: TestClient, openai, spea
         "until 11:00." in prompt
     )
     client.portal.call(client.app.state.announcer.tick)
-    assert any("/media/jingles/" in item.uri for item in speakers.queue)
+    # The jingle and the DJ's line, joined into one clip.
+    (clip,) = [item for item in speakers.queue if item.uri.startswith("http")]
+    assert "/media/speech/" in clip.uri and clip.seconds > openai.seconds + 1
 
 
 def test_a_lineup_stays_on_after_a_restart(start, openai, speakers, clock) -> None:

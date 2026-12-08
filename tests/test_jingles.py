@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from guildfm.jingles import Rotation
 from guildfm.models import Jingle, JingleKind
+from guildfm.speech import mp3_seconds
 from tests.fakes import FakeOpenAI, FakeSpeakers, mp3, spotify_id
 from tests.helpers import ADMIN, read_speakers, sign_in
 
@@ -123,11 +124,13 @@ def test_station_idents_belong_to_their_station(client: TestClient, people) -> N
     assert upload(client, station_id=ai_picks["id"]).status_code == 409
 
 
-def test_the_ai_marks_songs_and_the_jingle_plays_before_the_dj(client, openai, speakers) -> None:
+def test_the_ai_marks_songs_and_the_jingle_plays_before_the_dj(
+    client, openai, speakers, settings
+) -> None:
     sign_in(client, *ADMIN)
     upload(client, "GuildFM sting")
     station = make_station(client, dj=True, dj_name="Guildbert")
-    own = upload(client, "Guildbert", station_id=station["id"]).json()
+    upload(client, "Guildbert", seconds=7.0, station_id=station["id"]).raise_for_status()
     openai.picks = songs(s2="station")
     openai.line = {"script": "That was Song 1. Here's Song 2."}
     put_on(client, station)
@@ -139,10 +142,14 @@ def test_the_ai_marks_songs_and_the_jingle_plays_before_the_dj(client, openai, s
     assert "station, this station's own ident" in asked["input"]
 
     song_change(client, speakers)
-    jingle, line = heard(speakers)
-    assert own["url"].endswith(jingle)
-    assert line.startswith("speech/")
-    # Both from the queue between the songs, then Song 2, and the queue holds just songs again.
+    # The station's own ident and the DJ's line, joined into one clip: the office speakers
+    # stopped songs that came after two clips in a row.
+    (joined,) = heard(speakers)
+    assert joined.startswith("speech/")
+    path = settings.data_dir / "media" / joined
+    # The station's own ident (7 s, where the system one is 9 s), then the line.
+    assert mp3_seconds(path.read_bytes()) == pytest.approx(7.0 + openai.seconds, abs=0.2)
+    # From the queue between the songs, then Song 2, and the queue holds just songs again.
     assert speakers.clips == []
     assert (speakers.position, speakers.transport) == (2, "PLAYING")
     assert not any(item.uri.startswith("http") for item in speakers.queue)

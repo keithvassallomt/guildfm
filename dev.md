@@ -41,6 +41,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 29: Fresh pages
 - [x] Stage 30: DJ avatars
 - [x] Stage 31: Talk to the DJ
+- [ ] Stage 32: Dropped songs
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -534,3 +535,14 @@ Goal: while a station with a DJ is on, anyone can chat with the DJ from any page
 - [x] Deploy to office box (0.4.0, 2026-12-07)
 
 Done when: at the office, someone can ask the DJ for a song from their phone and pick it from cards, hear their listener message read out a few songs later, get an announcement approved and read by the DJ, and see three people's "liven it up" change the music.
+
+## Stage 32: Dropped songs
+Goal: when the speakers drop a song partway through by themselves, nobody loses the song, and admins hear that something is wrong with the speakers before the office does. Asked for by Keith on 2026-12-08, after a day when Pod, the room leading the group, stopped six songs 39 to 49 s in, and at least once started a song again from the top about 14 s in. Five of the six came straight after a jingle and a DJ line back to back (5 of the day's first 6 such pairs); a single clip before a song was fine. A watcher on the box caught two, at 10:10 and 11:13, both stopping 39 s in: no command from GuildFM in between, Pod's own clock for the song never went back, and its status stayed OK. Each time, GuildFM went on to the next song. The five working days before had 13 to 16 pairs a day and no stops, on the same code, firmware and jingles, and restarting Pod at 10:28 didn't help, so what changed was outside GuildFM. Not covered here: a song cut short with the next one already lined up, where the speakers simply move on early (Hello at 09:50 that morning).
+- [x] Keep clear of the trigger: a jingle and the DJ's line before the same song go to the speakers as one clip, joined with ffmpeg when the line comes and swapped in for the jingle waiting there (`Announcer._queue_before_song`, `PlaybackController.clip_before`). A talk station's segments in a row stay apart. Built and pushed 2026-12-08
+- [ ] A dropped song: the speakers stop by themselves while GuildFM is driving, not after Skip, Stop or Pause, more than `FAILED_START_SECONDS` into a song (sooner is a failed start, which has its own handling) and with more than `LEAD_SECONDS` left. The speakers report position 0 once stopped, so the place comes from the reading before
+- [ ] Save it: put the dropped song back on where it stopped, rather than going on to the next. If the same song drops again, go on, so a song the speakers can't play doesn't go round and round
+- [ ] Notice it: two dropped songs within an hour show admins a notice on Now Playing saying the speakers keep dropping songs, naming the room that leads the group and suggesting restarting it. It goes away after an hour without one. A journal line for each dropped song: the song, how far in, the room leading, and the clip before it, if there was one
+- [ ] Tests, the help and its screenshots for the notice, the changelog
+- [ ] Deploy to office box
+
+Done when: a song the speakers drop partway through carries on from where it stopped, and a second one within an hour shows admins the notice naming the speaker to restart.

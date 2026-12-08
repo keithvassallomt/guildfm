@@ -26,7 +26,7 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -34,6 +34,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from guildfm.audio import Part, mix
 from guildfm.live import LiveHub
 from guildfm.models import Announcement, AnnouncementPlay, AnnounceMode, Repeat
 from guildfm.playback import NotInControl, PlaybackController, Status
@@ -183,6 +184,9 @@ class Announcer:
         self._wake = asyncio.Event()
         self._stuck = False  # the speakers just stopped starting songs: say so on the next tick
         self._stuck_said_at = float("-inf")  # in seconds since the epoch
+        # Each song's DJ line or jingle in the Sonos queue just before it: the item's key, and
+        # what it says, so a second one for the same song can be joined on.
+        self._before: dict[str, tuple[str, Spoken]] = {}
         controller.on_failed_start.append(self._failed_start)
 
     def now(self) -> datetime:
@@ -500,15 +504,13 @@ class Announcer:
             return items
         queued: list[Spoken] = []
         refused: list[Spoken] = []
+        upcoming = controller.upcoming_keys
+        self._before = {key: had for key, had in self._before.items() if key in upcoming}
         for index, spoken in enumerate(items):
             url, seconds = self._url(address, spoken), spoken.clip.seconds
             try:
                 if spoken.dj:
-                    kind = "jingle" if spoken.jingle else "dj"
-                    item = clip_item(
-                        url, spoken.title or "GuildFM", seconds=seconds, avatars=spoken.avatars
-                    )
-                    await controller.queue_before(item, spoken.for_key, kind)
+                    await self._queue_before_song(spoken, address)
                 else:
                     item = clip_item(url, "Announcement", seconds=seconds, avatars=spoken.avatars)
                     await controller.queue_announcement(item)
@@ -524,6 +526,56 @@ class Announcer:
         # In the log once it's on the speakers' queue: it plays when the song ends.
         await self._record([(spoken, None) for spoken in queued], queued=True)
         return refused
+
+    async def _queue_before_song(self, spoken: Spoken, address: str) -> None:
+        """Line the DJ's line or jingle `spoken` up just before its song. If a jingle and the
+        DJ meet there, as when the DJ's line comes for a song whose jingle is already waiting,
+        the two go in as one clip in its place: from 2026-12-08 the office speakers stopped a song
+        about 39 seconds in after two clips in a row, though never after one (dev.md, Stage
+        32)."""
+        controller, key = self._controller, spoken.for_key
+        waiting, earlier = controller.clip_before(key), self._before.get(key)
+        # A jingle and the DJ: a talk station's segments in a row stay apart, to be skipped one
+        # at a time.
+        pair = earlier is not None and earlier[1].jingle != spoken.jingle
+        if waiting and pair and earlier[0] == waiting.key:
+            joined = await self._joined(earlier[1], spoken)
+            if joined is not None:
+                try:
+                    await controller.unqueue(waiting)
+                except (SpeakersUnavailable, SpeakersRefused) as error:
+                    log.warning("Couldn't swap a clip for one with the next joined on: %s", error)
+                else:
+                    spoken = joined
+        item = clip_item(
+            self._url(address, spoken),
+            spoken.title or "GuildFM",
+            seconds=spoken.clip.seconds,
+            avatars=spoken.avatars,
+        )
+        await controller.queue_before(item, key, "jingle" if spoken.jingle else "dj")
+        self._before[key] = (item.key, spoken)
+
+    async def _joined(self, first: Spoken, then: Spoken) -> Spoken | None:
+        """`first` and `then` as one clip, one after the other, shown as whoever talks in them.
+        None if they couldn't be joined."""
+        one, two = first.clip, then.clip
+        parts = [
+            Part(one.path, 0.0, 0.0, one.seconds),
+            Part(two.path, one.seconds, 0.0, two.seconds),
+        ]
+        try:
+            clip = await self._speech.keep(await mix(parts))
+        except (OSError, RuntimeError) as error:
+            log.warning("Couldn't join two clips into one: %s", error)
+            return None
+        talker = then if first.jingle else first
+        return replace(
+            talker,
+            text=f"{first.text}\n{then.text}",
+            clip=clip,
+            jingle=first.jingle and then.jingle,
+        )
 
     async def _between_songs(self, items: list[Spoken]) -> None:
         """Pause just before the current song ends, play the clips, then start the next song

@@ -130,7 +130,9 @@ def test_why_songs_were_picked_and_their_jingles_survive_a_restart(start, speake
         client.portal.call(client.app.state.dj.settle)
         client.portal.call(client.app.state.announcer.tick)
     assert "Why it was picked: Note 2" in openai.asked_for("dj_line")[-1]["input"]
-    assert any("/media/jingles/" in item.uri for item in speakers.queue)
+    # The jingle and the DJ's line, joined into one clip.
+    (clip,) = [item for item in speakers.queue if item.uri.startswith("http")]
+    assert "/media/speech/" in clip.uri and clip.seconds > openai.seconds + 1
 
 
 def test_the_dj_remembers_what_it_said_after_a_restart(start, speakers, openai) -> None:

@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Songs that stopped about 40 seconds in, or started again from the top, after a jingle and
+  the DJ: since 8 December the office speakers have done that to the song after two clips in
+  a row, though never after one. A jingle and the DJ's line before the same song now go to the
+  speakers joined into one clip. Now Playing shows the DJ for the whole of it, jingle included.
+
 ## [0.4.1] - 2026-12-07
 
 ### Added
