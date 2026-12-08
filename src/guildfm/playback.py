@@ -12,7 +12,9 @@ songs that have played, for Previous, the song on now and what's lined up after 
 speakers stop, Sonos goes back to the start of its queue; GuildFM keeps its own place instead.
 
 The DJ's lines and jingles between songs go into the Sonos queue too, just before the song they
-come before, so every room plays them in step. Once played, they come back out.
+come before, so every room plays them in step. Once played, they come back out. A song lined up
+behind one of them is held off the speakers until what plays before it is nearly over: see
+HAND_OVER_SECONDS.
 """
 
 import asyncio
@@ -58,6 +60,12 @@ FAILED_START_SECONDS = 10
 # Different songs in a row that won't start before GuildFM stops going on to new ones: it isn't
 # the songs, the speakers can't start any. It waits, trying the same one again now and then.
 FAILED_STARTS_TO_WAIT = 3
+# A song lined up behind a clip goes on the speakers only once what plays before it has this
+# many seconds left. From 2026-12-08 the office speakers cut a song off 40 to 48 seconds in
+# whenever it had waited in their queue behind a clip of about 25 seconds or more: 13 times out
+# of 13 in tests that night, with or without GuildFM. Put in the queue 5 or 10 seconds before
+# the clip ended, it followed straight on and played through, 8 times out of 8 (dev.md, Stage 32).
+HAND_OVER_SECONDS = 10
 ACTIVE = ("PLAYING", "TRANSITIONING")
 
 
@@ -135,6 +143,9 @@ class PlaybackController:
         self._switched = False
         self._items: list[QueueItem] = []  # GuildFM's part of the Sonos queue, in order
         self._position = 1  # where in `_items` the speakers last were, 1-based
+        # Lined up after `_items` but held off the speakers until the clip before them is nearly
+        # over (HAND_OVER_SECONDS), in order.
+        self._waiting: list[QueueItem] = []
         # Clips in `_items`, by key: what each is ("dj", "jingle" or "announcement"), and the song
         # it comes before ("" for an announcement, which goes straight after the current track).
         self._clips: dict[str, tuple[str, str]] = {}
@@ -188,6 +199,7 @@ class PlaybackController:
             "driving": self._in_control,
             "overridden": self._overridden,
             "items": [asdict(item) for item in self._items],
+            "waiting": [asdict(item) for item in self._waiting],
             "clips": self._clips,
         }
         draft = self._memory.with_suffix(".tmp")
@@ -228,6 +240,7 @@ class PlaybackController:
                 self._remember()
             return False
         self._items, self._position, self._in_control = items, position, True
+        self._waiting = [QueueItem(**item) for item in notes.get("waiting", [])]
         self._held = snapshot.transport not in ACTIVE
         self._clips = {key: tuple(clip) for key, clip in notes.get("clips", {}).items()}
         self._settle()  # the first readings can catch the speakers changing songs
@@ -242,8 +255,10 @@ class PlaybackController:
 
     @property
     def upcoming_keys(self) -> set[str]:
-        """The songs GuildFM has lined up after the current one."""
-        return {item.key for item in self._items[self._position :]} if self._in_control else set()
+        """The songs GuildFM has lined up after the current one, held back or not."""
+        if not self._in_control:
+            return set()
+        return {item.key for item in self._items[self._position :] + self._waiting}
 
     # Reading the speakers
 
@@ -298,6 +313,7 @@ class PlaybackController:
         self._played_through(snapshot)
         failed = self._failed_start(previous, snapshot)
         await self._trim()
+        await self._hand_over()
         await self._fit_crossfade()
         await self._bring_back(snapshot)
 
@@ -494,6 +510,76 @@ class PlaybackController:
             log.info("Took %s songs that had played back off the speakers", removed)
             self._remember()
 
+    async def _hold_back(self) -> None:
+        """Take a song that would wait behind a clip off the speakers, with anything after it,
+        to go back on as the clip nears its end (HAND_OVER_SECONDS). Not in monitor mode: it's
+        the Sonos speakers that cut such songs off."""
+        if not self._in_control or self.monitoring:
+            return
+        upcoming = range(self._position, len(self._items))
+        clip = next((i for i in upcoming if self._items[i].key in self._clips), None)
+        if clip is None:
+            return
+        after = range(clip + 1, len(self._items))
+        song = next((i for i in after if self._items[i].key not in self._clips), None)
+        if song is None:
+            return
+        due = self._due_in(song)
+        if due is not None and due <= HAND_OVER_SECONDS:
+            return  # it would go straight back on
+        held = []
+        for index in range(len(self._items) - 1, song - 1, -1):
+            try:
+                await self._call(self._speakers.remove, index + 1)
+            except SpeakersUnavailable, SpeakersRefused:
+                # It stays on the speakers and plays after the clip, as before.
+                log.warning("Couldn't take a song waiting behind a clip off the speakers")
+                break
+            held.insert(0, self._items.pop(index))
+        if held:
+            self._waiting = held + self._waiting
+            self._remember()
+            log.info("Holding %s back until the clip before it is nearly over", _listed(held))
+
+    def _due_in(self, index: int) -> float | None:
+        """Seconds until the item at `index` in `_items` is due, or with `index` at the end of
+        it, the first song held back: what's left of the current track and everything in
+        between. None when that isn't known, or the speakers aren't playing GuildFM's queue."""
+        snapshot = self._snapshot
+        if not snapshot or snapshot.transport not in ACTIVE or not _in_place(snapshot, self._items):
+            return None
+        track = snapshot.track
+        length = track.duration or self._items[self._position - 1].seconds
+        between = [item.seconds for item in self._items[self._position : index]]
+        if not length or None in between:
+            return None
+        left = max(0.0, length - track.position - (self._clock() - self._read_at))
+        return left + sum(between)
+
+    async def _release(self) -> None:
+        """Put the songs held back on the speakers, after everything else there."""
+        while self._waiting:
+            item = self._waiting[0]
+            position = await self._call(self._speakers.add_at, item, len(self._items) + 1)
+            self._items.insert(position - 1, self._waiting.pop(0))
+            self._remember()
+
+    async def _hand_over(self) -> None:
+        """Put the songs held back on the speakers once they're due within HAND_OVER_SECONDS.
+        If the clip ends first, the speakers stop, and the queue's retry plays the song."""
+        if not self._waiting or not self._in_control:
+            return
+        due = self._due_in(len(self._items))
+        if due is None or due > HAND_OVER_SECONDS:
+            return
+        held = _listed(self._waiting)
+        try:
+            await self._release()
+        except SpeakersUnavailable, SpeakersRefused:
+            log.warning("Couldn't put %s on the speakers", held, exc_info=True)
+            return
+        log.info("Put %s on the speakers, due in %.1fs", held, due)
+
     @property
     def in_control(self) -> bool:
         return self._in_control and not self._error
@@ -650,12 +736,16 @@ class PlaybackController:
         # Stopped, the speakers went back to the start of their queue: GuildFM goes on from its
         # own place instead, with what it has lined up, or else what's next from the source.
         stopped = bool(snapshot and snapshot.transport == "STOPPED")
+        if resume and stopped and self._waiting and self._position >= len(self._items):
+            await self._release()  # stopped at the end of a clip, with its song held back
         if resume and stopped and snapshot.track and self._position < len(self._items):
             await self._call(self._speakers.play_position, self._position + 1)
         elif resume and not stopped:
             await self._call(self._speakers.play)
         else:
-            remaining = [] if resume and stopped else self._items[self._position - 1 :]
+            remaining = []
+            if not (resume and stopped):
+                remaining = self._items[self._position - 1 :] + self._waiting
             if not remaining and self.source:
                 remaining = await self.source()
             if not remaining and self.warm_up and await self.warm_up():
@@ -666,12 +756,13 @@ class PlaybackController:
             if not remaining:
                 raise NothingToPlay
             await self._call(self._speakers.take_over, remaining)
-            self._items, self._position = remaining, 1
+            self._items, self._position, self._waiting = remaining, 1, []
             keys = {item.key for item in remaining}
             self._clips = {key: clip for key, clip in self._clips.items() if key in keys}
         self._in_control, self._overridden, self._switched = True, False, False
         self._held = False
         self._remember()
+        await self._hold_back()
         self._settle()
         await self.poll()
 
@@ -687,6 +778,8 @@ class PlaybackController:
         self._require_control()
         # Skipping the last song stops the speakers, which isn't a song failing to start.
         self._skipped = self.current_key
+        if self._waiting and self._position >= len(self._items):
+            await self._release()  # skipping a clip goes on to the song held back after it
         await self._call(self._speakers.skip)
         self._settle()
         await self.poll()
@@ -705,6 +798,8 @@ class PlaybackController:
         """Carry on after an announcement between songs: the song after the one at `ended`,
         from its start, or the end of that one if nothing follows it."""
         self._require_control()
+        if ended >= len(self._items) and self._waiting:
+            await self._release()
         if ended < len(self._items):
             await self._call(self._speakers.play_position, ended + 1)
         else:
@@ -766,11 +861,12 @@ class PlaybackController:
         position = await self._call(self._speakers.add_at, item, self._next_slot())
         self._items.insert(position - 1, item)
         self._remember()
+        await self._hold_back()  # behind an announcement waiting to play
 
     @property
     def anything_ahead(self) -> bool:
-        """Whether anything is lined up on the speakers after the current track."""
-        return self._in_control and self._position < len(self._items)
+        """Whether anything is lined up after the current track, held back or not."""
+        return self._in_control and (self._position < len(self._items) or bool(self._waiting))
 
     async def queue_talk(self, item: QueueItem, start: bool) -> None:
         """Line up a 100% talk station's talk after everything else on the speakers, there being
@@ -793,13 +889,17 @@ class PlaybackController:
         self._items.insert(position - 1, item)
         self._clips[item.key] = ("announcement", "")
         self._remember()
+        await self._hold_back()
         await self._fit_crossfade()
 
     async def play_again(self, item: QueueItem) -> bool:
         """Have stopped speakers try the lined-up `item` once more, at its place in their queue
-        as they have it. False if it isn't on them any more."""
+        as they have it, putting it on them first if it was held back. False if it isn't on them
+        or held back any more."""
         self._require_control()
         await self._match_queue()
+        if self._held_index(item.key) is not None:
+            await self._release()
         ahead = range(self._position, len(self._items))
         index = next((i for i in ahead if self._items[i].key == item.key), None)
         if index is None:
@@ -838,34 +938,67 @@ class PlaybackController:
 
     async def queue_before(self, item: QueueItem, key: str, kind: str) -> bool:
         """Line the clip `item` up to play just before the song `key`, which is lined up after
-        the current track. `kind` is "dj" or "jingle". False if that song isn't lined up."""
+        the current track, and hold the song back. `kind` is "dj" or "jingle". False if that
+        song isn't lined up."""
         self._require_control()
         upcoming = range(self._position, len(self._items))
         index = next((i for i in upcoming if self._items[i].key == key), None)
-        if index is None:
+        held = self._held_index(key)
+        if index is None and held is None:
             return False
+        if held:
+            # Behind another song held back: the clip waits with it.
+            self._waiting.insert(held, item)
+            self._clips[item.key] = (kind, key)
+            self._remember()
+            return True
+        if index is None:
+            index = len(self._items)  # the first held back: the clip goes last on the speakers
         position = await self._call(self._speakers.add_at, item, index + 1)
         self._items.insert(position - 1, item)
         self._clips[item.key] = (kind, key)
         self._remember()
+        await self._hold_back()
         await self._fit_crossfade()
         return True
+
+    def _held_index(self, key: str) -> int | None:
+        """Where the song `key` is among those held back, if it is."""
+        return next((i for i, item in enumerate(self._waiting) if item.key == key), None)
 
     def clip_before(self, key: str) -> QueueItem | None:
         """The DJ's line or jingle lined up straight before the song `key`, if neither has
         started yet."""
-        upcoming = range(self._position, len(self._items))
-        index = next((i for i in upcoming if self._items[i].key == key), None)
+        ahead = self._items + self._waiting
+        upcoming = range(self._position, len(ahead))
+        index = next((i for i in upcoming if ahead[i].key == key), None)
         if index is None or index - 1 < self._position:
             return None
-        before = self._items[index - 1]
+        before = ahead[index - 1]
         clip = self._clips.get(before.key)
         return before if clip and clip[0] in ("dj", "jingle") and clip[1] == key else None
 
     async def unqueue(self, item: QueueItem) -> None:
         """Take `item` back off the speakers, if it's still to come, with any clips lined up to
-        play just before it."""
+        play just before it. Clips held back with it go too."""
         self._require_control()
+        if (held := self._held_index(item.key)) is not None:
+            self._clips.pop(self._waiting.pop(held).key, None)
+            while held and self._clips.get(self._waiting[held - 1].key, ("", ""))[1] == item.key:
+                held -= 1
+                self._clips.pop(self._waiting.pop(held).key, None)
+            # Its clips at the end of the speakers' queue, latest first.
+            last = len(self._items) - 1
+            while (
+                held == 0
+                and last >= self._position
+                and self._clips.get(self._items[last].key, ("", ""))[1] == item.key
+            ):
+                await self._call(self._speakers.remove, last + 1)
+                self._clips.pop(self._items.pop(last).key, None)
+                last -= 1
+            self._remember()
+            return
         # Everything after the current track, latest first.
         for index in range(len(self._items) - 1, self._position - 1, -1):
             if self._items[index].key == item.key:

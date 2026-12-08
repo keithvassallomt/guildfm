@@ -116,8 +116,10 @@ def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None
     assert "Speak as Della" in voiced["instructions"]
 
     # Into the Sonos queue just before Song 2, so every room plays it in step, with no pause.
+    # Song 2 comes off the speakers until the line is nearly over: the office speakers cut off
+    # a song that waited in their queue behind a long clip.
     tick(client)
-    song_1, line, song_2 = speakers.queue
+    song_1, line = speakers.queue
     assert "/media/speech/" in line.uri
     assert "<dc:title>Della</dc:title>" in line.metadata
     speakers.song_ends()
@@ -127,6 +129,11 @@ def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None
     # face, for Now Playing to show in place of it.
     assert (state["dj_talking"], state["clip_title"]) == (True, "Della")
     assert state["clip_avatars"] == [avatar]
+    assert speakers.queue == [song_1, line]
+    speakers.track_position = 191  # nine seconds of the line left: Song 2 goes on
+    read_speakers(client)
+    _, _, song_2 = speakers.queue
+    assert spotify_id("fm2") in song_2.uri
     speakers.song_ends()
     read_speakers(client)
     # Once it has played, it comes back out, so Previous goes back to Song 1.
@@ -138,6 +145,38 @@ def test_between_songs(client: TestClient, openai: FakeOpenAI, speakers) -> None
     assert speakers.clips == []
     # The DJ isn't an announcement, so it stays out of the announcements log.
     assert client.get("/api/announcements").json()["recent"] == []
+
+
+def test_the_song_after_a_line_goes_on_when_its_due_in_ten_seconds(client, openai, speakers):
+    """The office speakers cut off a song 40 to 48 s in if it had waited in their queue behind
+    a clip of about 25 s or more. So the song after the DJ's line goes on to the speakers only
+    once it's due within ten seconds, counting the line still to come."""
+    sign_in(client, *ADMIN)
+    on_air(client, openai)
+    openai.line = {"script": "That was Song 1. Here's Song 2."}
+    line_up_next(client, speakers)
+    tick(client)  # the line goes in, three seconds long, and Song 2 comes off
+    assert len(speakers.queue) == 2
+    speakers.track_position = 192  # 8 s of Song 1 and the line's 3: due in 11
+    read_speakers(client)
+    assert len(speakers.queue) == 2
+    speakers.track_position = 194  # due in 9
+    read_speakers(client)
+    _, line, song_2 = speakers.queue
+    assert "/media/speech/" in line.uri and spotify_id("fm2") in song_2.uri
+
+
+def test_skipping_the_line_goes_on_to_the_song_held_back(client, openai, speakers) -> None:
+    sign_in(client, *ADMIN)
+    on_air(client, openai)
+    openai.line = {"script": "Here's Song 2."}
+    line_up_next(client, speakers)
+    tick(client)
+    speakers.song_ends()  # the line starts
+    read_speakers(client)
+    client.post("/api/playback/skip").raise_for_status()
+    assert spotify_id("fm2") in speakers.queue[speakers.position - 1].uri
+    assert speakers.transport == "PLAYING"
 
 
 def test_speakers_that_stop_at_the_end_of_a_line_go_straight_on(client, openai, speakers) -> None:
@@ -173,9 +212,10 @@ def test_a_line_between_songs_comes_off_with_its_song(client, openai, speakers) 
     openai.line = {"script": "That was Song 1. Here's Song 2."}
     line_up_next(client, speakers)
     tick(client)
-    assert len(speakers.queue) == 3
-    client.delete("/api/source").raise_for_status()  # Song 2 comes back off the speakers
+    assert len(speakers.queue) == 2  # Song 1 and the line, with Song 2 held back
+    client.delete("/api/source").raise_for_status()  # Song 2 goes, and its line comes off
     assert len(speakers.queue) == 1
+    assert client.app.state.playback.upcoming_keys == set()
 
 
 def test_a_line_too_late_for_the_queue_is_let_go(client: TestClient, openai, speakers) -> None:

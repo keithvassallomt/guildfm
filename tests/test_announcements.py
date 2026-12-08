@@ -248,15 +248,18 @@ def test_between_songs_in_every_room(client: TestClient, speakers: FakeSpeakers,
 
     tick(client)
     # Into the Sonos queue straight after Song 1, so the rooms play it in step. The music plays
-    # on meanwhile.
+    # on meanwhile. Song 2 comes off the speakers until the announcement is nearly over.
     uris = [item.uri for item in speakers.queue]
-    assert "/media/speech/" in uris[1] and spotify_id("fm2") in uris[2]
+    assert len(uris) == 2 and "/media/speech/" in uris[1]
     assert speakers.clips == [] and speakers.transport == "PLAYING"
     assert recent(client)[0]["problem"] is None
 
     speakers.song_ends()
     read_speakers(client)
     assert client.get("/api/playback").json()["announcing"] is True
+    speakers.track_position = 191
+    read_speakers(client)
+    assert spotify_id("fm2") in speakers.queue[2].uri
     speakers.song_ends()
     read_speakers(client)
     assert client.get("/api/queue").json()["playing"]["track"]["title"] == "Song 2"
@@ -278,9 +281,10 @@ def test_a_song_lined_up_later_goes_after_it(client: TestClient, speakers, naps)
     client.post("/api/announcements/now", json={"text": "Lunch is ready."})
     tick(client)
     client.post("/api/queue", json={"track_id": spotify_id("fm2")}).raise_for_status()
-    read_speakers(client)  # Song 2 is lined up
+    read_speakers(client)  # Song 2 is lined up, held back until the announcement nearly ends
     uris = [item.uri for item in speakers.queue]
-    assert "/media/speech/" in uris[1] and spotify_id("fm2") in uris[2]
+    assert len(uris) == 2 and "/media/speech/" in uris[1]
+    assert any(spotify_id("fm2") in key for key in client.app.state.playback.upcoming_keys)
 
 
 def test_an_announcement_goes_ahead_of_the_dj(client: TestClient, speakers, naps) -> None:
@@ -295,7 +299,8 @@ def test_an_announcement_goes_ahead_of_the_dj(client: TestClient, speakers, naps
     tick(client)
     uris = [item.uri for item in speakers.queue]
     assert "/media/speech/" in uris[1] and line.path.name not in uris[1]
-    assert line.path.name in uris[2] and spotify_id("fm2") in uris[3]
+    assert len(uris) == 3 and line.path.name in uris[2]  # Song 2 held back after them
+    assert song_2 in client.app.state.playback.upcoming_keys
 
 
 def test_between_songs_in_chosen_rooms(client: TestClient, speakers: FakeSpeakers, naps) -> None:
@@ -370,8 +375,8 @@ def test_a_jingle_and_the_dj_go_in_as_one_clip(client: TestClient, speakers, ope
     tick(client)
     (joined,) = clips()
     assert sting.path.name not in joined and line.path.name not in joined
-    uris = [item.uri for item in speakers.queue]
-    assert spotify_id("fm2") in uris[uris.index(joined) + 1]
+    assert speakers.queue[-1].uri == joined  # with Song 2 held back after it
+    assert song_2 in client.app.state.playback.upcoming_keys
     path = sting.path.parent / joined.rsplit("/", 1)[1]
     assert mp3_seconds(path.read_bytes()) == pytest.approx(5.0, abs=0.2)
     assert client.app.state.playback.state()["status"] == "playing"

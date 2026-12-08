@@ -42,6 +42,25 @@ def test_after_a_restart_guildfm_carries_on_driving_the_speakers(start, speakers
         assert queue(client)["playing"]["track"]["title"] == "Song 2"
 
 
+def test_a_song_held_back_behind_a_clip_goes_on_after_a_restart(start, speakers) -> None:
+    with start() as client:
+        playing_two_songs(client, speakers)
+        client.post("/api/announcements/now", json={"text": "Lunch is ready."}).raise_for_status()
+        client.portal.call(client.app.state.announcer.tick)
+        assert len(speakers.queue) == 2  # Song 2 held back behind the announcement
+
+    with start() as client:
+        speakers.song_ends()  # the announcement plays
+        read_speakers(client)
+        speakers.track_position = 191
+        read_speakers(client)
+        assert spotify_id("fm2") in speakers.queue[-1].uri
+        speakers.song_ends()
+        read_speakers(client)
+        sign_in(client, *ADMIN)
+        assert queue(client)["playing"]["track"]["title"] == "Song 2"
+
+
 def test_a_song_the_speakers_moved_on_to_during_a_restart_is_playing(start, speakers) -> None:
     with start() as client:
         sign_in(client, *ADMIN)

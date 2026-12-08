@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-08
+
+### Fixed
+
+- Songs after the DJ, a jingle or an announcement are no longer cut off about 45 seconds in.
+  Since 8 December the office speakers have been cutting off a song that waited in their queue
+  behind a break of about 25 seconds or more, every time. GuildFM now gives the speakers the
+  song only in the last ten seconds of the break, and it follows straight on as before.
+
 ## [0.4.5] - 2026-12-08
 
 ### Removed

@@ -530,9 +530,9 @@ class Announcer:
     async def _queue_before_song(self, spoken: Spoken, address: str) -> None:
         """Line the DJ's line or jingle `spoken` up just before its song. If a jingle and the
         DJ meet there, as when the DJ's line comes for a song whose jingle is already waiting,
-        the two go in as one clip in its place: from 2026-12-08 the office speakers stopped a song
-        about 39 seconds in after two clips in a row, though never after one (dev.md, Stage
-        32)."""
+        the two go in as one clip in its place. That began (0.4.2) when two clips in a row
+        looked like why the office speakers cut songs off; it was how long the song waited
+        behind them, which the playback controller now sees to (HAND_OVER_SECONDS)."""
         controller, key = self._controller, spoken.for_key
         waiting, earlier = controller.clip_before(key), self._before.get(key)
         # A jingle and the DJ: a talk station's segments in a row stay apart, to be skipped one

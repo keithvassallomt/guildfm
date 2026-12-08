@@ -90,6 +90,8 @@ def next_song(client: TestClient, speakers: FakeSpeakers) -> None:
     speakers.song_ends()
     read_speakers(client)
     while "/media/" in speakers.queue[speakers.position - 1].uri:
+        speakers.track_position = 191  # nearly over: a song held back after it goes on
+        read_speakers(client)
         speakers.song_ends()
         read_speakers(client)
 
@@ -179,7 +181,7 @@ def test_a_talk_station_talks_before_each_song(
     # Each turn voiced in its DJ's voice, then mixed into one clip, just before Song 2.
     assert [r["voice"] for r in elevenlabs.requests] == ["guildbert01", "aurora02"]
     client.portal.call(client.app.state.announcer.tick)
-    song_1, talk, song_2 = speakers.queue
+    song_1, talk = speakers.queue  # with Song 2 held back until the talk is nearly over
     assert "/media/speech/" in talk.uri
     assert "<dc:title>Guildbert and Debbie</dc:title>" in talk.metadata
 
@@ -350,7 +352,7 @@ def test_more_talk_is_more_segments_before_the_song(
     assert [n for n, t in enumerate(told) if "carries straight on" in t] == [1, 2, 3, 4, 5, 6]
     assert [n for n, t in enumerate(told) if "End by bringing in" in t] == [6]
     client.portal.call(client.app.state.announcer.tick)
-    assert len(speakers.queue) == 9
+    assert len(speakers.queue) == 8  # with the song held back until the last is nearly over
     assert all("/media/speech/" in item.uri for item in speakers.queue[1:8])
 
 
@@ -523,12 +525,14 @@ def test_all_talk_talks_on_and_still_plays_requests(
     client.portal.call(client.app.state.announcer.tick)
     told = segments(openai)[2]
     assert 'End by bringing in the next one: "Dreams" by Fleetwood Mac, requested by' in told
-    assert "/media/speech/" in speakers.queue[-2].uri
-    assert "/media/" not in speakers.queue[-1].uri  # Dreams
+    assert "/media/speech/" in speakers.queue[-1].uri  # with Dreams held back after it
 
     # ...and the talk carries on after it.
     speakers.song_ends()
     read_all(client)
+    speakers.track_position = 191  # Dreams goes on as its segment nearly ends
+    read_all(client)
+    assert spotify_id("dreams") in speakers.queue[-1].uri
     speakers.song_ends()
     read_all(client)
     speakers.track_position = 190
