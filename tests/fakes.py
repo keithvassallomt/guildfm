@@ -216,7 +216,7 @@ class FakeSpeakers:
         self._check()
         return list(self.queue)
 
-    def play_position(self, position: int, at: int = 0) -> None:
+    def play_position(self, position: int) -> None:
         self._check()
         if not 0 < position <= len(self.queue):
             raise SpeakersRefused("The speakers wouldn't do that (Illegal seek target).")
@@ -226,7 +226,7 @@ class FakeSpeakers:
             self.next_song_fails()
             return
         self.position = position
-        self.track_position = at
+        self.track_position = 0
         self.transport = "PLAYING"
 
     def play_clip(self, uid: str, url: str, volume: int, start=None) -> None:

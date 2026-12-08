@@ -58,12 +58,6 @@ FAILED_START_SECONDS = 10
 # Different songs in a row that won't start before GuildFM stops going on to new ones: it isn't
 # the songs, the speakers can't start any. It waits, trying the same one again now and then.
 FAILED_STARTS_TO_WAIT = 3
-# A song the speakers stop by themselves further in than FAILED_START_SECONDS, with at least this
-# many seconds still to go, was cut off partway through: GuildFM puts it back on where it stopped.
-# From 2026-12-08 the office speakers cut songs off about 64 seconds after the last song ended,
-# when a long break came between them, with minutes still to go (dev.md, Stage 32). Songs can end
-# a little before the length the speakers give them, which mustn't count.
-CUT_LEFT_SECONDS = 30
 ACTIVE = ("PLAYING", "TRANSITIONING")
 
 
@@ -156,10 +150,6 @@ class PlaybackController:
         # Songs in a row the speakers stopped as soon as they started, each once, in order.
         self._failed: list[str] = []
         self._skipped: str | None = None  # the song Skip was last pressed on
-        # A song the speakers just cut off partway through, and how many seconds in, waiting to
-        # be put back on; and the last one put back, which is let go if it's cut off again.
-        self._cut: tuple[str, int] | None = None
-        self._put_back: str | None = None
 
         self._last_compared: dict[str, Any] | None = None
         self._last_sent_at = float("-inf")
@@ -307,7 +297,6 @@ class PlaybackController:
             self._clip_heard_at = self._clock()
         self._played_through(snapshot)
         failed = self._failed_start(previous, snapshot)
-        cut = self._cut_off(previous, snapshot)
         await self._trim()
         await self._fit_crossfade()
         await self._bring_back(snapshot)
@@ -317,9 +306,7 @@ class PlaybackController:
                 await callback(*failed)
         before = previous.track.uri if previous and previous.track else None
         after = snapshot.track.uri if snapshot.track else None
-        # A song cut off isn't over: the speakers going back to the start of their queue isn't
-        # a change of song while it waits to go back on.
-        if before != after and not cut:
+        if before != after:
             for callback in self.on_track_change:
                 await callback(before, after)
         await self._publish()
@@ -440,68 +427,6 @@ class PlaybackController:
         if began_waiting:
             log.warning("The speakers won't start any songs, so GuildFM is waiting for them")
         return key, began_waiting
-
-    def _cut_off(self, previous: Snapshot | None, snapshot: Snapshot) -> bool:
-        """Whether the speakers just stopped the song GuildFM was at by themselves, partway
-        through, with nothing lined up after it. It's noted to go back on where it stopped
-        (`put_back`). Not a song they stopped as it started (a failed start) or near its end, nor
-        one after Skip, nor a clip. One cut off again after going back on is let go, so GuildFM
-        goes on to the next song instead."""
-        if snapshot.transport in ACTIVE:
-            self._cut = None
-            if self.current_key != self._put_back:
-                self._put_back = None
-        track = previous.track if previous else None
-        if not self._in_control or snapshot.transport != "STOPPED" or track is None:
-            return False
-        if previous.transport not in ACTIVE or not 0 < self._position == len(self._items):
-            return False
-        key = self._items[self._position - 1].key
-        if key in self._clips or key == self._skipped or track_key(track.uri) != key:
-            return False
-        left = (track.duration or 0) - track.position
-        if track.position < FAILED_START_SECONDS or left < CUT_LEFT_SECONDS:
-            return False
-        leading = previous.coordinator_name or "the speakers"
-        if key == self._put_back:
-            log.warning(
-                "The speakers cut %s off again, %ss in, so GuildFM goes on (%s leading): %s",
-                track.title,
-                track.position,
-                leading,
-                self.where(),
-            )
-            return False
-        self._cut = (key, track.position)
-        log.warning(
-            "The speakers cut %s off %ss in, %ss before its end, so it goes back on where it "
-            "stopped (%s leading): %s",
-            track.title,
-            track.position,
-            left,
-            leading,
-            self.where(),
-        )
-        return True
-
-    async def put_back(self) -> bool:
-        """Put the song the speakers just cut off back on where it stopped. False when there's
-        none, or it couldn't go back on: GuildFM then goes on to the next song."""
-        cut, self._cut = self._cut, None
-        if cut is None or self.status != Status.IDLE or not 0 < self._position <= len(self._items):
-            return False
-        key, at = cut
-        if self._items[self._position - 1].key != key:
-            return False
-        try:
-            await self._call(self._speakers.play_position, self._position, at)
-        except (SpeakersUnavailable, SpeakersRefused) as error:
-            log.warning("Couldn't put a song that was cut off back on: %s", error)
-            return False
-        self._put_back = key
-        self._settle()
-        await self.poll()
-        return True
 
     def _played_through(self, snapshot: Snapshot) -> None:
         """A song of GuildFM's playing well past its start means the speakers can play again."""

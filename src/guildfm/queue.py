@@ -373,9 +373,6 @@ class QueueEngine:
             return
         if status not in (Status.PLAYING, Status.IDLE):
             return
-        # A song the speakers cut off partway through goes back on, rather than the next one.
-        if status == Status.IDLE and await controller.put_back():
-            return
         # When the next song will start, which is what a line-up goes by.
         ahead = (controller.seconds_left() or 0) if status == Status.PLAYING else 0
         async with self.lock, self._sessions() as db:

@@ -173,7 +173,7 @@ class SpeakerSystem(Protocol):
     def add_at(self, item: QueueItem, position: int) -> int: ...
     def remove(self, position: int) -> None: ...
     def queued(self) -> list[QueueItem]: ...
-    def play_position(self, position: int, at: int = 0) -> None: ...
+    def play_position(self, position: int) -> None: ...
     def play_clip(
         self, uid: str, url: str, volume: int, start: threading.Barrier | None = None
     ) -> None: ...
@@ -429,17 +429,8 @@ class SocoSystem:
 
         return self._guard(read)
 
-    def play_position(self, position: int, at: int = 0) -> None:
-        """Play what's at `position` in the queue, from `at` seconds in."""
-
-        def go() -> None:
-            coordinator = self._coordinator
-            coordinator.play_from_queue(position - 1, start=not at)
-            if at:
-                coordinator.seek(f"{at // 3600}:{at // 60 % 60:02}:{at % 60:02}")
-                coordinator.play()
-
-        self._guard(go)
+    def play_position(self, position: int) -> None:
+        self._guard(lambda: self._coordinator.play_from_queue(position - 1))
 
     def play_clip(
         self, uid: str, url: str, volume: int, start: threading.Barrier | None = None

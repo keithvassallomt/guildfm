@@ -7,13 +7,22 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-08
+
+### Removed
+
+- GuildFM no longer tries to put a song the speakers cut off back on where it stopped (added in
+  0.4.3). The speakers refuse to play it again partway through, with the same Spotify error that
+  cut it off, so all it did was hold up the next song for a moment.
+
 ## [0.4.4] - 2026-12-08
 
 ### Fixed
 
-- A song the speakers cut off now goes back on even when GuildFM reads them at the very moment
-  they stop. A reading that caught them half-way through the change looked like an earlier song
-  failing to start, so GuildFM cleared the speakers' queue and went on to the next song.
+- GuildFM no longer misreads the speakers at the very moment they stop. A reading could catch
+  them half-way through the change, with the play state from before it and the track from after,
+  which looked like an earlier song failing to start, so GuildFM cleared the speakers' queue and
+  went on to the next song.
 
 ## [0.4.3] - 2026-12-08
 
