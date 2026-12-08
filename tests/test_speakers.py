@@ -1,4 +1,6 @@
-from guildfm.speakers import QUEUE_URI, pick_group
+from types import SimpleNamespace
+
+from guildfm.speakers import QUEUE_URI, SocoSystem, pick_group
 
 
 class Leader:
@@ -57,3 +59,34 @@ def test_a_bigger_group_off_any_queue_doesnt_win() -> None:
     ours = on_queue("RINCON_LOUNGE")
     groups = [Group(Leader("RINCON_ARC", "x-sonos-htastream:RINCON_ARC:spdif"), 3), Group(ours)]
     assert pick_group(groups, None).coordinator is ours
+
+
+class Cutting:
+    """A coordinator that cuts the song off, going from playing track 4 to stopped at track 1,
+    straight after its play state is first read."""
+
+    uid, player_name = "RINCON_POD", "Pod"
+    group = SimpleNamespace(volume=20)
+
+    def __init__(self) -> None:
+        self.cut = False
+
+    def get_current_transport_info(self) -> dict[str, str]:
+        state = "STOPPED" if self.cut else "PLAYING"
+        self.cut = True
+        return {"current_transport_state": state}
+
+    def get_current_media_info(self) -> dict[str, str]:
+        return {"uri": QUEUE_URI.format(uid=self.uid)}
+
+    def get_current_track_info(self) -> dict[str, str]:
+        place, at = ("1", "0:00:00") if self.cut else ("4", "0:00:38")
+        return {"uri": f"song-{place}", "playlist_position": place, "position": at}
+
+
+def test_a_reading_never_pairs_the_state_and_track_from_either_side_of_a_change() -> None:
+    system = SocoSystem([])
+    system._coordinator = Cutting()
+    snapshot = system.snapshot(full=False)
+    # Not track 1 playing, which looked like a song failing to start.
+    assert (snapshot.transport, snapshot.queue_position) == ("STOPPED", 1)

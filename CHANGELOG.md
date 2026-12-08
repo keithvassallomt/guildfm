@@ -7,6 +7,14 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-08
+
+### Fixed
+
+- A song the speakers cut off now goes back on even when GuildFM reads them at the very moment
+  they stop. A reading that caught them half-way through the change looked like an earlier song
+  failing to start, so GuildFM cleared the speakers' queue and went on to the next song.
+
 ## [0.4.3] - 2026-12-08
 
 ### Fixed

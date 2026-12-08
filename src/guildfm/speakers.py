@@ -251,9 +251,19 @@ class SocoSystem:
             if full:
                 self._find()
             coordinator = self._coordinator
-            transport = coordinator.get_current_transport_info()["current_transport_state"]
+
+            def state() -> str:
+                return coordinator.get_current_transport_info()["current_transport_state"]
+
+            # The state and the track come from separate calls. Read the state again after the
+            # track and, if it changed, the track again, so the two go together: the speakers
+            # cutting a song off went from playing it to stopped at track 1 between them once,
+            # which read as track 1 playing, and as failing to start a moment later.
+            transport = state()
             media = coordinator.get_current_media_info()
             info = coordinator.get_current_track_info()
+            if (again := state()) != transport:
+                transport, info = again, coordinator.get_current_track_info()
             track = None
             if info.get("uri"):
                 track = Track(
