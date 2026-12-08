@@ -289,9 +289,12 @@ class MonitorSystem:
         with self._lock:
             return list(self._queue)
 
-    def play_position(self, position: int) -> None:
+    def play_position(self, position: int, at: int = 0) -> None:
         with self._lock:
             self._start(position)
+            if at:
+                self._offset = float(at)
+                self._changed()
             self._hurry()
 
     def play_clip(

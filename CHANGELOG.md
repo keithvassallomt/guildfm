@@ -7,6 +7,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A song the speakers stop by themselves partway through goes back on where it stopped, instead
+  of GuildFM going on to the next song. If the same song is cut off again, GuildFM goes on. Each
+  one is in the journal, with how far in it was and the room leading the group.
+
 ## [0.4.2] - 2026-12-08
 
 ### Fixed

@@ -276,3 +276,56 @@ def test_guildfm_says_once_that_the_speakers_wont_start_songs(client, speakers, 
     assert client.get("/api/playback").json()["cant_start"] is True
     assert len(openai.requests) == 1
     assert len(speakers.clips) == len(speakers.rooms)
+
+
+def cut_off(client: TestClient, speakers: FakeSpeakers, seconds_in: int) -> None:
+    """The speakers stop the song on now by themselves, `seconds_in` seconds into it, and go
+    back to the start of their queue, as the office speakers did after long breaks."""
+    speakers.track_position = seconds_in
+    read_speakers(client)
+    speakers.next_song_fails()
+    read_speakers(client)
+
+
+def test_a_song_cut_off_partway_goes_back_on_where_it_stopped(client, speakers, caplog) -> None:
+    started(client, speakers, "fm1", "fm2")
+    song_change(client, speakers)  # Song 2 on, nothing lined up after it
+    cut_off(client, speakers, 40)
+    assert (speakers.queue[speakers.position - 1].key, speakers.transport) == (
+        key("fm2"),
+        "PLAYING",
+    )
+    assert speakers.track_position == 40
+    assert playing(client) == "Song 2"
+    assert history(client) == ["Song 2", "Song 1"]  # not played twice
+    assert "cut Queued track off 40s in, 160s before its end" in caplog.text
+    assert "(Upstairs Lounge leading)" in caplog.text
+
+
+def test_a_song_cut_off_twice_is_let_go(client, speakers, caplog) -> None:
+    started(client, speakers, "fm1", "fm2", "fm3")
+    song_change(client, speakers)  # Song 2 on
+    cut_off(client, speakers, 40)
+    cut_off(client, speakers, 50)
+    for _ in range(3):
+        read_speakers(client)
+    assert playing(client) == "Song 3"
+    assert speakers.transport == "PLAYING"
+    assert "cut Queued track off again, 50s in" in caplog.text
+
+
+def test_the_last_song_ending_isnt_cut_off(client, speakers, caplog) -> None:
+    started(client, speakers, "fm1")
+    cut_off(client, speakers, 180)  # of 200: it ended a little early, nothing after it
+    for _ in range(3):
+        read_speakers(client)
+    assert speakers.transport == "STOPPED"
+    assert history(client) == ["Song 1"]
+    assert "cut" not in caplog.text
+
+
+def test_with_nothing_else_to_play_a_cut_off_song_still_goes_back_on(client, speakers) -> None:
+    started(client, speakers, "fm1")
+    cut_off(client, speakers, 70)
+    assert (speakers.position, speakers.track_position, speakers.transport) == (1, 70, "PLAYING")
+    assert playing(client) == "Song 1"
