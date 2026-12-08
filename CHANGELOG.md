@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-08
+
 ### Fixed
 
 - A song the speakers stop by themselves partway through goes back on where it stopped, instead
