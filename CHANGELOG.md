@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-08
+
 ### Fixed
 
 - Songs that stopped about 40 seconds in, or started again from the top, after a jingle and
