@@ -54,7 +54,7 @@ Ask what's playing, what's next, what played earlier ("what was that song at hal
 
 Ask the DJ to pass something on, such as "say happy birthday to Owen" or "good morning, everyone". It goes on air in the DJ's next link, in their own words, and the chat says roughly when. Once it's been read out, the chat tells you.
 
-- The DJ says who it's from, unless you've turned off **Announce my requests** on your **Profile**, or you ask them not to.
+- The DJ always says who it's from, even if you've turned off **Announce my requests** on your **Profile**: that only covers your song requests.
 - You can have one waiting at a time, and send three a day. One still waiting after an hour, or when the station changes, is dropped, and the chat says so.
 - Listener messages don't need approving, but the DJ turns down anything rude, anything about someone's looks, health, relationships or job, gossip, politics and religion.
 

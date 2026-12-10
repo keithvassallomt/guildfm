@@ -78,6 +78,14 @@ READING = (
 FRAME = object_schema(before={"type": "string"}, after={"type": "string"})
 
 
+def asked_by(request: AnnouncementRequest) -> str:
+    """Who an approved announcement is down to, for the log of what played: who asked, and the
+    admin who approved it, unless they're one and the same."""
+    if request.handled_by in ("", request.sender):
+        return request.sender
+    return f"{request.sender}, approved by {request.handled_by}"
+
+
 async def waiting_of(db: AsyncSession, user_id: int) -> AnnouncementRequest | None:
     """The person's announcement waiting for an admin, if they have one."""
     return (
@@ -300,6 +308,7 @@ class AnnouncementRequests:
             if request is None or request.state != APPROVED:
                 return
             text = request.text
+            by = asked_by(request)
             reader = await self._reader(db, request.dj_id)
             zone = ZoneInfo(await get_pref(db, "timezone"))
         try:
@@ -335,7 +344,7 @@ class AnnouncementRequests:
             await self._went(request_id, problem, queued)
 
         self._announcer.say(
-            Spoken(text, clip, None, AnnounceMode.AFTER, avatars=avatars, on_done=done)
+            Spoken(text, clip, None, AnnounceMode.AFTER, avatars=avatars, on_done=done, by=by)
         )
 
     async def _reader(self, db: AsyncSession, dj_id: int | None) -> Reader | None:

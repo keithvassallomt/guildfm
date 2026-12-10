@@ -75,7 +75,7 @@ On the **Scheduled** tab, each one shows when and where it plays, and when it pl
 - **Edit** opens it to change. **Delete announcement** is at the bottom of the editor.
 - The switch pauses it, and turns it back on. A paused one stays on the list, marked **Paused**.
 
-**Recently played** lists what's been read out lately, and any that didn't play, with why.
+**Recently played** lists what's been read out lately, and any that didn't play, with why. Each says who it's down to: the admin who played it, or who scheduled it or last changed it. For one asked for in the chat, it's who asked and the admin who approved it.
 
 ## When announcements don't play
 

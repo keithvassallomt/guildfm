@@ -579,6 +579,9 @@ export type AnnouncementLog = {
   played_at: string;
   /** Why it didn't play, if it didn't. */
   problem: string | null;
+  /** Who it's down to: the admin who played, scheduled or last changed it, or who asked for it
+   * in Talk to the DJ and who approved it. Null for GuildFM's own, and for older ones. */
+  played_by: string | null;
 };
 
 export type AnnouncementsState = {

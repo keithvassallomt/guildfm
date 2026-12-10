@@ -21,7 +21,7 @@ To keep your name off air, go to your **Profile** and turn off **Announce my req
 
 ## Listener messages
 
-While a station with a DJ is on, you can chat with the DJ and ask them to pass something on, such as a happy birthday. They read it out in their next link, in their own words, and say who it's from unless you've turned off **Announce my requests**. See [Talking to the DJ](topic:talking-to-the-dj).
+While a station with a DJ is on, you can chat with the DJ and ask them to pass something on, such as a happy birthday. They read it out in their next link, in their own words, and always say who it's from. **Announce my requests** only covers your song requests. See [Talking to the DJ](topic:talking-to-the-dj).
 
 ## Jingles
 

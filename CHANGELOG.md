@@ -7,6 +7,20 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-10
+
+### Added
+
+- **Recently played** on the Announcements page says who each announcement is down to: the
+  admin who played it, or who scheduled or last changed it. For one asked for in Talk to the
+  DJ, it says who asked and which admin approved it.
+
+### Changed
+
+- The DJ always says who a listener message is from. **Announce my requests** now covers only
+  song requests. When someone asks for their message to go out without their name, the DJ
+  tells them it can't and waits for them to agree before sending it.
+
 ## [0.4.6] - 2026-12-08
 
 ### Fixed

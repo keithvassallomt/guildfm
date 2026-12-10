@@ -52,7 +52,7 @@ The rule for everything below: **the DJ can't do anything the person couldn't do
 - **No approval needed.** A listener message goes on air once it has passed the checks under **Keeping it clean**: no admin is asked. Admins can look back at them afterwards, nothing more.
 - After the checks under **Keeping it clean**, the DJ says it'll pass it on, and roughly when.
 - Read out in the DJ's next link, in the DJ's own words, never word for word: the DJ gets the gist, who it's for and who it's from.
-- The sender is named on air unless they've opted out of being named, or ask not to be ("from someone at the Guild").
+- The sender is always named on air (since 2026-12-10, at the building owner's request), whatever their choice about requests. Someone who asks not to be named is told so, and the DJ only sends the message once they say that's fine.
 - At most one listener message a link. Each person can have one waiting at a time, and three a day. One still waiting after an hour, or when its station goes off, is dropped, and the chat says so.
 - On a talk station, the hosts get it as something to react to in the next segment.
 - Once it's been read out, the chat says so: "Della read it out at 10:42."

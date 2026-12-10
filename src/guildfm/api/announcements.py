@@ -92,6 +92,7 @@ class LogOut(BaseModel):
     rooms: list[str] | None  # None for every room
     played_at: datetime
     problem: str | None  # why it didn't play, if it didn't
+    played_by: str | None  # who it's down to; None for GuildFM's own, and for older ones
 
 
 class AnnouncementsOut(BaseModel):
@@ -189,6 +190,7 @@ async def everything(_: Admin, request: Request, db: Db) -> AnnouncementsOut:
                 rooms=play.rooms,
                 played_at=datetime.fromtimestamp(play.played_at, UTC),
                 problem=play.problem,
+                played_by=play.played_by,
             )
             for play in plays
         ],
@@ -211,11 +213,14 @@ async def schedule(body: ScheduleIn, user: Admin, request: Request, db: Db) -> A
 
 
 @router.post("/now")
-async def now(body: NowIn, _: Admin, request: Request) -> PlayedOut:
-    """Play an announcement straight away, or after the current song. It isn't kept."""
+async def now(body: NowIn, user: Admin, request: Request) -> PlayedOut:
+    """Play an announcement straight away, or after the current song. It isn't kept, beyond
+    the log of what played."""
     rooms = [room.model_dump() for room in body.rooms] if body.rooms else None
     async with problems():
-        waits = await announcer(request).announce_now(body.text, rooms, body.mode)
+        waits = await announcer(request).announce_now(
+            body.text, rooms, body.mode, user.display_name
+        )
     return PlayedOut(waits=waits)
 
 
@@ -234,12 +239,13 @@ async def one(announcement_id: int, _: Admin, request: Request, db: Db) -> Annou
 
 @router.put("/{announcement_id}")
 async def change(
-    announcement_id: int, body: ScheduleIn, _: Admin, request: Request, db: Db
+    announcement_id: int, body: ScheduleIn, user: Admin, request: Request, db: Db
 ) -> AnnouncementOut:
     rule = await _find(db, announcement_id)
     async with problems():
         await announcer(request).speak(body.text)
     _apply(rule, body)
+    rule.edited_by = user.id
     made = announcer(request).now().timestamp()
     rule.handled_until = max(rule.handled_until, made - SAME_MINUTE)
     await db.commit()
@@ -270,9 +276,11 @@ async def delete(announcement_id: int, _: Admin, request: Request, db: Db) -> Re
 
 
 @router.post("/{announcement_id}/play")
-async def play_now(announcement_id: int, _: Admin, request: Request, db: Db) -> PlayedOut:
+async def play_now(announcement_id: int, user: Admin, request: Request, db: Db) -> PlayedOut:
     """Play a scheduled announcement now, over the music. Its schedule carries on as before."""
     rule = await _find(db, announcement_id)
     async with problems():
-        await announcer(request).announce_now(rule.text, rule.rooms, AnnounceMode.OVER)
+        await announcer(request).announce_now(
+            rule.text, rule.rooms, AnnounceMode.OVER, user.display_name
+        )
     return PlayedOut(waits=False)

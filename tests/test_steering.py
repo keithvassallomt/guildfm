@@ -26,7 +26,6 @@ def steer(way: str, label: str) -> dict:
         "album": False,
         "request": "",
         "gist": "",
-        "anonymous": False,
         "fit": True,
         "wording": "",
         "way": way,

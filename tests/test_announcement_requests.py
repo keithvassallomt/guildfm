@@ -45,7 +45,6 @@ def announcement(wording: str, fit: bool = True) -> dict:
         "album": False,
         "request": "",
         "gist": "",
-        "anonymous": False,
         "fit": fit,
         "wording": wording,
     }
@@ -118,7 +117,8 @@ def test_the_dj_drafts_it_an_admin_approves_it_and_the_dj_reads_it(
     client.portal.call(client.app.state.announcer.tick)
     after = speakers.queue[speakers.position]
     assert "/media/" in after.uri
-    assert client.get("/api/announcements").json()["recent"][0]["text"] == edited
+    [logged] = client.get("/api/announcements").json()["recent"]
+    assert (logged["text"], logged["played_by"]) == (edited, "User, approved by Admin")
 
     speakers.song_ends()
     read_speakers(client)
@@ -152,6 +152,7 @@ def test_an_admins_own_goes_straight_out(client, openai, speakers, station) -> N
     assert spoken(openai)[-1].startswith("Quick one for everyone. There's cake")
     client.portal.call(client.app.state.announcer.tick)
     assert "/media/" in speakers.queue[speakers.position].uri
+    assert client.get("/api/announcements").json()["recent"][0]["played_by"] == "Admin"
 
 
 def test_change_it(client, openai, station) -> None:

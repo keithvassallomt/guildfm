@@ -27,7 +27,7 @@ def no_waiting(client: TestClient) -> None:
     client.app.state.announcer.sleep = nap
 
 
-def message(gist: str, anonymous: bool = False, fit: bool = True) -> dict:
+def message(gist: str, fit: bool = True) -> dict:
     return {
         "kind": "message",
         "search": "",
@@ -35,7 +35,6 @@ def message(gist: str, anonymous: bool = False, fit: bool = True) -> dict:
         "album": False,
         "request": "",
         "gist": gist,
-        "anonymous": anonymous,
         "fit": fit,
     }
 
@@ -116,19 +115,13 @@ def test_it_waits_for_a_link_thats_due_anyway(client, openai, speakers, station)
     assert "good morning, everyone" in lines(openai)[1]
 
 
-def test_without_their_name_when_they_ask(client, openai, speakers, station) -> None:
-    send(client, openai, "good luck to Tom with the pitch", anonymous=True)
-    line_up_next(client, speakers)
-    prompt = lines(openai)[0]
-    assert "someone at the Guild who'd rather not be named" in prompt
-    assert "User" not in prompt
-
-
-def test_or_when_theyve_opted_out_of_being_named(client, openai, speakers, station) -> None:
+def test_named_even_with_their_requests_unannounced(client, openai, speakers, station) -> None:
+    # "Announce my requests" only covers song requests: a message to everyone always says who.
     client.patch("/api/me", json={"announce_requests": False}).raise_for_status()
-    send(client, openai, "morning all")
-    assert messages(client)[0].named is False
-    assert "chosen not to be named" in openai.asked_for("dj_chat")[0]["input"]
+    send(client, openai, "good luck to Tom with the pitch")
+    assert messages(client)[0].named is True
+    line_up_next(client, speakers)
+    assert "It's from User: say so." in lines(openai)[0]
 
 
 def test_one_waiting_at_a_time(client, openai, station) -> None:

@@ -253,6 +253,7 @@ function LogEntry({ entry }: { entry: AnnouncementLog }) {
       <span className={a.logText}>“{entry.text}”</span>
       <span className={a.logMeta}>
         {describePlayed(entry.played_at)} · {describeWhere(entry.rooms)}
+        {entry.played_by && ` · By ${entry.played_by}`}
       </span>
       {entry.problem && <span className={a.problem}>Didn't play: {entry.problem}</span>}
     </li>

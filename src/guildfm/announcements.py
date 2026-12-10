@@ -36,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from guildfm.audio import Part, mix
 from guildfm.live import LiveHub
-from guildfm.models import Announcement, AnnouncementPlay, AnnounceMode, Repeat
+from guildfm.models import Announcement, AnnouncementPlay, AnnounceMode, Repeat, User
 from guildfm.playback import NotInControl, PlaybackController, Status
 from guildfm.prefs import DAYS, DEFAULTS, get_pref
 from guildfm.schedule import is_open
@@ -158,6 +158,8 @@ class Spoken:
     # For an announcement someone asked the DJ for: told how it went, with why it didn't play
     # (None when it did), and whether it only went into the speakers' queue so far.
     on_done: Callable[[str | None, bool], Awaitable[None]] | None = None
+    # Who an announcement is down to, for the log (AnnouncementPlay.played_by).
+    by: str | None = None
 
 
 class Announcer:
@@ -253,14 +255,15 @@ class Announcer:
         self._wake.set()
 
     async def announce_now(
-        self, text: str, rooms: list[dict[str, str]] | None, mode: AnnounceMode
+        self, text: str, rooms: list[dict[str, str]] | None, mode: AnnounceMode, by: str
     ) -> bool:
         """Play an announcement straight away: over the music, or between songs after this one.
-        True when it waits for the current song to end."""
+        `by` is the admin who played it, for the log. True when it waits for the current song to
+        end."""
         self.check_can_play()
         async with self._sessions() as db:
             voice = await get_pref(db, "announcement_voice")
-        self.say(Spoken(text, await self._read_out(text, voice), rooms, mode))
+        self.say(Spoken(text, await self._read_out(text, voice), rooms, mode, by=by))
         return mode == AnnounceMode.AFTER and self._controller.status == Status.PLAYING
 
     # Running
@@ -346,6 +349,8 @@ class Announcer:
         voice: str,
     ) -> bool:
         """`rule` came due at `when`: queue it, or let it go. True when that went in the log."""
+        admin = await db.get(User, rule.edited_by or rule.created_by or 0)
+        by = admin.display_name if admin else None
         problem = None
         if not is_open(hours, when):
             # Repeating ones keep to playback hours without saying so.
@@ -362,18 +367,19 @@ class Announcer:
             except SpeechError as error:
                 problem = str(error)
             else:
-                self.say(Spoken(rule.text, clip, rule.rooms, rule.mode))
+                self.say(Spoken(rule.text, clip, rule.rooms, rule.mode, by=by))
                 return False
-        self._log(db, rule.text, rule.rooms, problem)
+        self._log(db, rule.text, rule.rooms, problem, by)
         return True
 
-    def _log(self, db: AsyncSession, text: str, rooms, problem: str | None) -> None:
+    def _log(self, db: AsyncSession, text: str, rooms, problem: str | None, by: str | None) -> None:
         db.add(
             AnnouncementPlay(
                 text=text,
                 rooms=room_names(rooms),
                 played_at=self._clock().timestamp(),
                 problem=problem,
+                played_by=by,
             )
         )
 
@@ -385,7 +391,7 @@ class Announcer:
             return
         async with self._sessions() as db:
             for spoken, problem in results:
-                self._log(db, spoken.text, spoken.rooms, problem)
+                self._log(db, spoken.text, spoken.rooms, problem, spoken.by)
             await db.commit()
         await self._hub.broadcast("announcements", {})
         for spoken, problem in results:

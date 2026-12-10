@@ -131,8 +131,10 @@ INSTRUCTIONS = (
     "- Pass on a listener message: a shout-out to people at the Guild, such as a happy "
     "birthday, a good morning or good luck, for you to read out on air in your next link. Add a "
     "message action with gist: who it's for and what to say, in a few plain words in the third "
-    'person, such as "happy birthday to Sarah, have a lovely day". Set anonymous when they ask '
-    "not to be named. Set fit to whether it's fit for everyone at the Guild to hear, by Keep it "
+    'person, such as "happy birthday to Sarah, have a lovely day". On air you always say who '
+    "it's from. When they ask not to be named, tell them listener messages go out with their "
+    "name, and don't add the action until they say that's fine. "
+    "Set fit to whether it's fit for everyone at the Guild to hear, by Keep it "
     "clean below; when it isn't, still add the action, turn it down kindly in the reply and set "
     "turned_down. You read it out in your own words, so don't promise it word for word, and "
     "don't say when: GuildFM tells them. If the data says they can't send one just now, say why "
@@ -202,7 +204,6 @@ ACTION = object_schema(
     album={"type": "boolean"},  # request: a whole album
     request={"type": "string"},  # take_back: which of their waiting requests, such as "r1"
     gist={"type": "string"},  # message: who it's for and what to say
-    anonymous={"type": "boolean"},  # message: they asked not to be named
     fit={"type": "boolean"},  # message or announcement: fit for everyone at the Guild to hear
     wording={"type": "string"},  # announcement: as it should be read out
     # steer: which way, and a short label for it
@@ -793,11 +794,6 @@ class DJChat:
                 f"They've sent {listener.PER_DAY} listener messages today, the most a day, so "
                 "they can't send another until tomorrow."
             )
-        if not user.announce_requests:
-            return (
-                "They can send a listener message. They've chosen not to be named on air, so "
-                "you'd read it out without their name."
-            )
         return "They can send a listener message."
 
     async def _steering_about(self, db: AsyncSession, user: User) -> str:
@@ -1051,7 +1047,9 @@ class DJChat:
             text=text[:1000],
             gist=gist,
             sender=user.display_name,
-            named=user.announce_requests and not action.get("anonymous"),
+            # Always: nobody sends one to everyone at the Guild without their name. "Announce
+            # my requests" only covers song requests.
+            named=True,
             station_id=air.station_id,
             station=air.station,
         )

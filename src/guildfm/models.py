@@ -661,6 +661,11 @@ class Announcement(Base):
     created_by: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), default=None
     )
+    # The admin who last changed it, if anyone has. Its plays are put down to them, since the
+    # words are theirs, or else to whoever scheduled it.
+    edited_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), default=None
+    )
     created_at: Mapped[float]
     # Times up to this one, in seconds since the epoch, have been dealt with: played, or let go.
     handled_until: Mapped[float]
@@ -676,6 +681,10 @@ class AnnouncementPlay(Base):
     rooms: Mapped[list[str] | None] = mapped_column(JSON, default=None)  # names; None is all
     played_at: Mapped[float] = mapped_column(index=True)
     problem: Mapped[str | None] = mapped_column(String(300), default=None)  # why it didn't play
+    # Who it's down to, as their names stood then: the admin who played it, or who scheduled or
+    # last changed it, or for one asked for in Talk to the DJ, who asked and who approved it.
+    # None for GuildFM's own, such as saying the speakers won't start songs.
+    played_by: Mapped[str | None] = mapped_column(String(200), default=None)
 
 
 class ChatMessage(Base):
@@ -729,7 +738,8 @@ class ListenerMessage(Base):
     text: Mapped[str] = mapped_column(String(1000))  # what they typed
     gist: Mapped[str] = mapped_column(String(300))  # what to pass on, as the DJ put it
     sender: Mapped[str] = mapped_column(String(40))  # their name when they sent it
-    named: Mapped[bool]  # whether the DJ says who it's from
+    # Whether the DJ says who it's from: always, since 2026-12-10. Older ones could be unnamed.
+    named: Mapped[bool]
     # The station on air when it was sent: it's dropped if that goes off first.
     station_id: Mapped[int | None] = mapped_column(
         ForeignKey("stations.id", ondelete="SET NULL"), default=None

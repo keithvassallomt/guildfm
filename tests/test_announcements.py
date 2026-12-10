@@ -9,7 +9,7 @@ from guildfm.models import Announcement, AnnounceMode, Repeat
 from guildfm.prefs import DEFAULTS
 from guildfm.speech import mp3_seconds
 from tests.fakes import FakeElevenLabs, FakeOpenAI, FakeSpeakers, mp3, spotify_id
-from tests.helpers import ADMIN, read_speakers, sign_in
+from tests.helpers import ADMIN, read_speakers, register, sign_in
 
 LONDON = ZoneInfo("Europe/London")
 HOURS = DEFAULTS["schedule"]  # weekdays, 08:00 to 18:00
@@ -218,6 +218,7 @@ def test_now_over_the_music_in_every_room(client: TestClient, speakers, naps) ->
         "rooms": None,
         "played_at": "",
         "problem": None,
+        "played_by": "Admin",
     }
 
 
@@ -495,6 +496,7 @@ def test_one_offs_go_once_theyve_played(client: TestClient, speakers, clock, nap
     assert len(speakers.clips) == 3
     assert client.get("/api/announcements").json()["scheduled"] == []
     assert recent(client)[0]["problem"] is None
+    assert recent(client)[0]["played_by"] == "Admin"  # who scheduled it
 
 
 def test_outside_playback_hours(client: TestClient, speakers, clock, naps) -> None:
@@ -536,6 +538,23 @@ def test_play_a_scheduled_one_now(client: TestClient, speakers, naps) -> None:
     assert response.json() == {"waits": False}
     tick(client)
     assert [(c.room, c.music) for c in speakers.clips] == [("RINCON_KITCHEN", "PLAYING")]
+    assert recent(client)[0]["played_by"] == "Admin"
+
+
+def test_put_down_to_whoever_last_changed_it(client: TestClient, speakers, clock, naps) -> None:
+    playing(client, speakers)
+    made = scheduled(client, mode="over")
+    # Another admin rewords it, so when it plays, it's down to them.
+    other = register(client, "dana")
+    sign_in(client, *ADMIN)
+    client.patch(f"/api/users/{other['id']}", json={"role": "admin"}).raise_for_status()
+    sign_in(client, "dana")
+    body = {"text": "Lunch is late.", "mode": "over", "start_date": "2026-10-13", "at": "10:30"}
+    client.put(f"/api/announcements/{made['id']}", json=body).raise_for_status()
+
+    clock.now = datetime(2026, 10, 13, 9, 30, tzinfo=UTC)
+    tick(client)
+    assert [(e["text"], e["played_by"]) for e in recent(client)] == [("Lunch is late.", "Dana")]
 
 
 def test_editing_and_deleting(client: TestClient, openai: FakeOpenAI) -> None:
