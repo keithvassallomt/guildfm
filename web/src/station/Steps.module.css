@@ -799,6 +799,21 @@ legend.label {
   color: var(--accent);
 }
 
+.recommended {
+  margin-left: 4px; /* after a space */
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* On a chosen chip, already that colour, the tag stands out on the page's own. */
+.voiceChip[aria-pressed="true"] .recommended {
+  background: var(--bg);
+}
+
 .formFoot {
   display: flex;
   align-items: center;

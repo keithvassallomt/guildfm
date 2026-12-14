@@ -395,7 +395,7 @@ def test_turns_are_placed_to_talk_over_each_other(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_a_segment_is_voiced_turn_by_turn_and_mixed(tmp_path: Path) -> None:
     elevenlabs = FakeElevenLabs()
-    speech = SpeechClient("test", "gpt-4o-mini-tts", tmp_path, http=fake(elevenlabs),
+    speech = SpeechClient("test", "gpt-audio-1.5", tmp_path, http=fake(elevenlabs),
                           eleven_key="eleven-test")  # fmt: skip
     turns, _ = checked(
         [

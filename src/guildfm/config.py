@@ -13,8 +13,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     openai_api_key: SecretStr
-    # OpenAI's text to speech model, for announcements and the DJ.
-    openai_tts_model: str = "gpt-4o-mini-tts"
+    # OpenAI's model for its voices, for announcements and the DJ: a chat model that speaks, as
+    # OpenAI's text to speech models shut down on 6 January 2027 (see speech.py).
+    openai_tts_model: str = "gpt-audio-1.5"
     # OpenAI's model for picking songs, writing the DJ's lines and reading the music news, and
     # how hard it thinks. Leave the effort empty for a model that doesn't take one.
     openai_model: str = "gpt-6-astra"
@@ -23,7 +24,7 @@ class Settings(BaseSettings):
     openai_image_model: str = "gpt-image-2.5-flare"
     openai_image_quality: str = "medium"
     # OpenAI's speech to text model, for listening for the words in a generated jingle.
-    openai_hearing_model: str = "gpt-4o-transcribe"
+    openai_hearing_model: str = "gpt-transcribe"
     # ElevenLabs, for the account's own voices alongside OpenAI's. Optional: without a key, only
     # OpenAI's voices are offered. The model has to understand audio tags such as [laughs].
     elevenlabs_api_key: SecretStr = SecretStr("")

@@ -7,6 +7,19 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-14
+
+### Changed
+
+- OpenAI's voices, which read out the stand-ins' lines and anything else set to an OpenAI voice,
+  now come from gpt-audio-1.5, as OpenAI shuts down its text to speech models on 6 January
+  2027. They may sound a little different. A line the voice doesn't read out as written is
+  turned down with an error rather than played.
+- The jingle generator listens for the words in a jingle with gpt-transcribe, as
+  gpt-4o-transcribe shuts down on 26 February 2027.
+- Marin and Cedar, the OpenAI voices that sound the most natural, are marked as recommended
+  when choosing a DJ's voice and the announcement voice.
+
 ## [0.4.7] - 2026-12-10
 
 ### Added

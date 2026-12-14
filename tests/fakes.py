@@ -250,9 +250,11 @@ class FakeOpenAI:
     """OpenAI's text to speech and text models, as a transport for httpx2."""
 
     def __init__(self) -> None:
-        self.requests: list[dict] = []  # text to speech
+        # Its voices: each line read out, as its model, voice, input and instructions.
+        self.requests: list[dict] = []
         self.status = 200
         self.seconds = 3.0  # how long each clip it makes lasts
+        self.said: str | None = None  # what its voices say instead of their line, if not it
         self.asked: list[dict] = []  # the text model
         self.picks: list[dict] = []  # songs it suggests for a station
         self.picks_in_turn: list[list[dict]] = []  # for the next few asks, before `picks`
@@ -398,13 +400,25 @@ class FakeOpenAI:
                 return httpx2.Response(500, json={"error": {"message": "nope"}})
             text = self.heard.pop(0) if len(self.heard) > 1 else self.heard[0]
             return httpx2.Response(200, json={"text": text})
-        assert request.url.path == "/v1/audio/speech"
-        self.requests.append(json.loads(request.content))
+        assert request.url.path == "/v1/chat/completions"
+        body = json.loads(request.content)
+        line = re.fullmatch(r"<script>\n(.*)\n</script>", body["messages"][-1]["content"], re.S)
+        assert line, "a voice is given its line between tags"
+        self.requests.append(
+            {
+                "model": body["model"],
+                "voice": body["audio"]["voice"],
+                "input": line[1],
+                "instructions": body["messages"][0]["content"],
+            }
+        )
         if self.status != 200:
             return httpx2.Response(self.status, json={"error": {"message": "nope"}})
-        return httpx2.Response(
-            200, content=mp3(self.seconds), headers={"content-type": "audio/mpeg"}
-        )
+        audio = {
+            "data": base64.b64encode(mp3(self.seconds)).decode(),
+            "transcript": self.said if self.said is not None else line[1],
+        }
+        return httpx2.Response(200, json={"choices": [{"message": {"audio": audio}}]})
 
 
 class FakeElevenLabs:

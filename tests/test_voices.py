@@ -90,7 +90,7 @@ def test_without_a_key_only_openai_voices(tmp_path) -> None:
 
     async def check() -> None:
         http = httpx2.AsyncClient(transport=httpx2.MockTransport(nobody))
-        speech = SpeechClient("test", "gpt-4o-mini-tts", tmp_path, http)
+        speech = SpeechClient("test", "gpt-audio-1.5", tmp_path, http)
         assert not speech.eleven_ready
         assert await speech.eleven_voices() == []
         with pytest.raises(SpeechError, match="ELEVENLABS_API_KEY"):

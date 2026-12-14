@@ -604,12 +604,15 @@ export const STAND_INS = [
 
 export type StandIn = (typeof STAND_INS)[number]["id"];
 
-/** OpenAI's voices, as in prefs.py, for while the full list loads. Marin and Cedar sound the
- * most natural. */
+/** OpenAI's voices, as in prefs.py, for while the full list loads. */
 export const VOICES = [
   "marin", "cedar", "alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage",
   "shimmer", "verse",
 ] as const;
+
+/** OpenAI's voices that sound the most natural, marked as recommended wherever voices are
+ * picked. */
+export const RECOMMENDED_VOICES: readonly string[] = ["marin", "cedar"];
 
 export type StationFields = {
   name: string;

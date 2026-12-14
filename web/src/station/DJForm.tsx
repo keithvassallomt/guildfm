@@ -1,5 +1,14 @@
 import { useId, useState } from "react";
-import { api, type DJProfile, errorText, STAND_INS, type StationDJ, VOICES, type Voices } from "../api";
+import {
+  api,
+  type DJProfile,
+  errorText,
+  RECOMMENDED_VOICES,
+  STAND_INS,
+  type StationDJ,
+  VOICES,
+  type Voices,
+} from "../api";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
@@ -150,6 +159,13 @@ export function DJForm({
                   onClick={() => change({ voice })}
                 >
                   {voiceName(voice, voices)}
+                  {/* The space keeps the button's name "Cedar Recommended", not run together. */}
+                  {RECOMMENDED_VOICES.includes(voice) && (
+                    <>
+                      {" "}
+                      <span className={s.recommended}>Recommended</span>
+                    </>
+                  )}
                 </button>
               ))}
             </div>

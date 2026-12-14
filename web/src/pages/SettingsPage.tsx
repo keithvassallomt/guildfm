@@ -5,6 +5,7 @@ import {
   errorText,
   type Hours,
   type PlaybackState,
+  RECOMMENDED_VOICES,
   type SettingsState,
   type SettingsValues,
   VOICES,
@@ -370,6 +371,7 @@ export function SettingsPage() {
                     {(voices?.openai ?? VOICES).map((voice) => (
                       <option key={voice} value={voice}>
                         {capitalise(voice)}
+                        {RECOMMENDED_VOICES.includes(voice) && " (recommended)"}
                       </option>
                     ))}
                   </optgroup>

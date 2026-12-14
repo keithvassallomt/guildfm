@@ -155,7 +155,7 @@ def test_preview_reads_it_out_for_the_browser(client: TestClient, openai: FakeOp
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.content.startswith(b"ID3")
     assert openai.requests[0]["voice"] == "cedar"  # the announcement voice from settings
-    assert openai.requests[0]["model"] == "gpt-4o-mini-tts"
+    assert openai.requests[0]["model"] == "gpt-audio-1.5"
     assert "announcement" in openai.requests[0]["instructions"]
 
     # The same words in the same voice come from the saved copy.
@@ -177,6 +177,21 @@ def test_openai_problems_are_explained(client: TestClient, openai: FakeOpenAI) -
     )
     assert response.status_code == 502
     assert client.get("/api/announcements").json()["scheduled"] == []
+
+
+def test_a_voice_that_answers_the_line_isnt_kept(client: TestClient, openai: FakeOpenAI) -> None:
+    sign_in(client, *ADMIN)
+    openai.said = "Hello there! How can I help you today?"
+    response = client.post("/api/announcements/preview", json={"text": "Hello?"})
+    assert response.status_code == 502
+    assert "as written" in response.json()["detail"]
+
+    # A slip of punctuation or a word is still the line.
+    openai.said = "Pizza's here in room 3. Grab a slice!"
+    response = client.post(
+        "/api/announcements/preview", json={"text": "Pizza is here in room 3, grab a slice."}
+    )
+    assert response.status_code == 200
 
 
 # Now

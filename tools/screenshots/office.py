@@ -467,7 +467,7 @@ def build(data: Path) -> tuple[FastAPI, DemoSpeakers]:
     )
     speech = SpeechClient(
         api_key="demo",
-        model="gpt-4o-mini-tts",
+        model="gpt-audio-1.5",
         media_dir=data / "media",
         http=fake(voices),
         eleven_key="eleven-test",

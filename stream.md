@@ -298,6 +298,6 @@ Findings from feasibility testing on 13 October 2026, on the office network.
 - **Search**: needs a Spotify developer app (free). The Spotify account that owns it needs Premium.
 - **Playlist import**: Spotify only lets a development-mode app read playlists that the Spotify account connected to GuildFM owns or collaborates on. Spotify's own editorial playlists and other people's playlists can't be imported directly. This is accepted: the workaround is to copy the playlist into one of the connected account's own playlists in the Spotify app, then import the copy.
 - **Outside control**: GuildFM listens to the speakers' change events over the local network, so it can tell when someone else changes the music.
-- **AI**: OpenAI for text (gpt-6-astra by default, set in `.env`), text-to-speech (gpt-4o-mini-tts), and web search (for global awareness). Weather from Open-Meteo, which needs no key.
+- **AI**: OpenAI for text (gpt-6-astra by default, set in `.env`), text-to-speech (gpt-audio-1.5, a chat model that speaks), and web search (for global awareness). Weather from Open-Meteo, which needs no key.
 - **Host machine**: must be on the office network and not on a VPN. GuildFM runs there as a systemd service (`deploy/guildfm.service`), not in Docker, which would need host networking to find the speakers. Testing on Keith's laptop for now.
 - **Risk**: the Sonos local network API is unofficial, so a firmware update could break it.

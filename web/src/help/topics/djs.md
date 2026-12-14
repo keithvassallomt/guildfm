@@ -45,7 +45,7 @@ In a DJ's details, **Paint another** paints a new one from the look as it is the
 
 ## The voice
 
-Voices made especially for GuildFM in **ElevenLabs** come first, such as Guildbert, each with what it sounds like. ElevenLabs voices can act things out, laughing or sighing in the right places, and they're the only ones a talk show uses. **OpenAI**'s voices follow, on a station with a DJ: they cost nothing extra, and Marin and Cedar sound the most natural.
+Voices made especially for GuildFM in **ElevenLabs** come first, such as Guildbert, each with what it sounds like. ElevenLabs voices can act things out, laughing or sighing in the right places, and they're the only ones a talk show uses. **OpenAI**'s voices follow, on a station with a DJ: they cost nothing extra, and Marin and Cedar, marked **Recommended**, sound the most natural.
 
 **Hear** under the voices plays a line in that voice and the personality above, on this device.
 

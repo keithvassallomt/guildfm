@@ -80,7 +80,7 @@ async def dj_form(s: Scene) -> Frame:
     await page.get_by_label("Personality").fill(
         "Laid-back Scouser who's seen every band worth seeing, twice. Short and dry between songs."
     )
-    await page.get_by_role("button", name="Cedar", exact=True).click()
+    await page.get_by_role("button", name="Cedar Recommended", exact=True).click()
     await s.settle()
     await s.ring(page.get_by_role("group", name="Voice"))
     return page.get_by_role("region", name="New DJ")

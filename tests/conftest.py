@@ -148,7 +148,7 @@ def start(
 
         speech = SpeechClient(
             api_key="test",
-            model="gpt-4o-mini-tts",
+            model="gpt-audio-1.5",
             media_dir=settings.data_dir / "media",
             http=fake(voices),
             eleven_key="eleven-test",
