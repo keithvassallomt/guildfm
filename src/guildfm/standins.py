@@ -2,14 +2,12 @@
 day off, and one of two stand-ins covers their station in an OpenAI voice, as their own person.
 
 Each DJ picks who covers for them, since ElevenLabs doesn't say whether a voice is a man's or a
-woman's. The stand-in says why the usual DJ is away now and then, with the same excuse all month,
-so the story holds together from one line to the next. Once ElevenLabs has credits again, the
-usual DJ is back.
+woman's. The stand-in says why the usual DJ is away now and then, with a new excuse every time,
+and plays it straight. Once ElevenLabs has credits again, the usual DJ is back.
 """
 
-import hashlib
+import random
 from dataclasses import dataclass
-from datetime import datetime
 
 from guildfm.models import StandIn
 
@@ -55,20 +53,51 @@ EXCUSES = (
     "about it",
     "has been elected to the parish council and is settling a dispute about a hedge",
     "is chasing a runaway tortoise across three postcodes",
+    "is minding a neighbour's eleven cats, and one of them has gone missing",
+    "lost their voice cheering at a snail race",
+    "is judging a waffle festival in Belgium and can't leave before the final",
+    "is guarding a prize marrow on their allotment until the village show",
+    "is learning the bagpipes for a cousin's wedding, against everyone's advice",
+    "took the wrong ferry and is having an unplanned week in Norway",
+    "is still recovering from the final round of a hot sauce challenge",
+    "is in rehearsals to play a tree in the local panto, and is taking it very seriously",
 )
 
 
-def excuse(dj: str, when: datetime) -> str:
-    """Why `dj` is away: the same one all month, so the stand-in's story holds together."""
-    seed = hashlib.sha256(f"{dj.lower()}|{when:%Y-%m}".encode()).digest()
-    return EXCUSES[int.from_bytes(seed[:4]) % len(EXCUSES)]
+class Excuses:
+    """Why each usual DJ is away, a new excuse every time it's asked for. Each DJ goes through
+    them all, in an order of their own, before any comes back, and never gets the same one
+    twice running."""
+
+    def __init__(self, rng: random.Random | None = None) -> None:
+        self._rng = rng or random.Random()
+        self._left: dict[str, list[str]] = {}
+        self._last: dict[str, str] = {}
+
+    def next(self, dj: str) -> str:
+        key = dj.lower()
+        left = self._left.setdefault(key, [])
+        if not left:
+            left += self._rng.sample(EXCUSES, len(EXCUSES))
+            if left[0] == self._last.get(key):
+                left.append(left.pop(0))
+        self._last[key] = left.pop(0)
+        return self._last[key]
+
+
+_excuses = Excuses()
+
+
+def excuse(dj: str) -> str:
+    """Why `dj` is away this time: a new excuse for every line the stand-in writes."""
+    return _excuses.next(dj)
 
 
 def covering(dj: str, station: str, why: str) -> str:
     """What the stand-in's told about who they're covering for, and why."""
     return (
-        f"Today you're filling in for {dj}, the usual DJ on {station}, who's away: {dj} {why}. "
-        "If nothing you said lately mentions it, say you're filling in and why. After that, "
-        "bring it up only now and then, sticking to the same story, and play it straight, as if "
-        "it's perfectly true."
+        f"Today you're filling in for {dj}, the usual DJ on {station}, who's away. If nothing "
+        "you said lately mentions it, say you're filling in and why. After that, bring up why "
+        f"only now and then. The reason's different every time you give it: this time, {dj} "
+        f"{why}. Play it straight, as if it's perfectly true, whatever you said before."
     )

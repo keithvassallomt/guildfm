@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from guildfm import actions, kiosk
+from guildfm.anonymous import sees_who
 from guildfm.api.playlists import AlbumIn
 from guildfm.api.schemas import PersonOut, TrackOut
 from guildfm.auth import ActiveUser, require
@@ -132,7 +133,7 @@ async def view(db: AsyncSession, viewer: User, queue: QueueEngine) -> QueueOut:
             id=entry.id,
             state=entry.state,
             track=TrackOut.of(entry.track),
-            requested_by=PersonOut.of(entry.requester),
+            requested_by=PersonOut.of(entry.requester, viewer),
             playlist=entry.playlist.name if entry.playlist else None,
             station=entry.station.name if entry.station else None,
             requested_at=_when(entry.added_at),
@@ -149,6 +150,10 @@ async def view(db: AsyncSession, viewer: User, queue: QueueEngine) -> QueueOut:
             undo_until=undo_until(entry),
             best_voted_at=_when(joined.added_at) if joined and entry is playing else None,
         )
+
+    def told(item: dict) -> str:
+        """An activity line, with an anonymous requester's name for those who see who."""
+        return item["named"] if "by" in item and sees_who(viewer, item["by"]) else item["text"]
 
     by_state = {state: [e for e in entries if e.state == state] for state in EntryState}
     source = await current_source(db)
@@ -192,7 +197,7 @@ async def view(db: AsyncSession, viewer: User, queue: QueueEngine) -> QueueOut:
         next=next(map(out, by_state[EntryState.NEXT]), None),
         waiting=[out(entry) for entry in in_order(by_state[EntryState.WAITING], scores)],
         source=source_out,
-        activity=[ActivityOut(text=a["text"], at=_when(a["at"])) for a in queue.activity],
+        activity=[ActivityOut(text=told(item), at=_when(item["at"])) for item in queue.activity],
         mine=sum(entry.requested_by == viewer.id and not entry.album_id for entry in entries),
         request_cap=await get_pref(db, "request_cap"),
         kiosk=kiosk_out,

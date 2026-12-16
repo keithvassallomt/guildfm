@@ -168,7 +168,8 @@ export function ProfilePage() {
                 Announce my requests
               </span>
               <span className={styles.muted}>
-                The DJ can say your name when it plays a song you asked for.
+                The DJ can say your name when it plays a song you asked for. Turn it off to stay
+                Anonymous, on air and in the queue. Admins can still see who asked.
               </span>
             </div>
             <Toggle

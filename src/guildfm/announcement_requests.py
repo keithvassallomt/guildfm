@@ -366,7 +366,7 @@ class AnnouncementRequests:
         who read it and their face. A stand-in reads it while ElevenLabs is out."""
         persona, voice, art = reader.persona, reader.voice, reader.art
         if is_eleven(voice) and await self._eleven_out():
-            persona, voice = stand_in_for(persona, reader.stand_in, now)
+            persona, voice = stand_in_for(persona, reader.stand_in)
             art = STAND_INS[reader.stand_in].avatar
         try:
             clip = await self._voiced(persona, voice, text, now)
@@ -376,7 +376,7 @@ class AnnouncementRequests:
             log.warning(
                 "ElevenLabs couldn't read out an announcement, so a stand-in did: %s", error
             )
-            persona, voice = stand_in_for(persona, reader.stand_in, now)
+            persona, voice = stand_in_for(persona, reader.stand_in)
             art = STAND_INS[reader.stand_in].avatar
             clip = await self._voiced(persona, voice, text, now)
         return clip, persona.dj, art

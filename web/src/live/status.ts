@@ -69,7 +69,8 @@ export function chipLabel(state: PlaybackState): string {
 /** Who a queued song is from: "Requested by Priya", "Requested by you", or "From Fridays". */
 export function credit(entry: QueueEntry): string {
   if (entry.requested_by) {
-    const who = entry.mine ? "you" : entry.requested_by.display_name;
+    const you = entry.requested_by.anonymous ? "you (Anonymous)" : "you";
+    const who = entry.mine ? you : entry.requested_by.display_name;
     return `Requested by ${who}${entry.album ? " · whole album" : ""}`;
   }
   if (entry.station) return `On ${entry.station}`;

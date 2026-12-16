@@ -322,10 +322,10 @@ def due(songs: int, minutes: float, every: int, unit: TalkUnit) -> bool:
     return songs >= every if unit == TalkUnit.TRACKS else minutes >= every
 
 
-def stand_in_for(persona: Persona, who: StandIn, when: datetime) -> tuple[Persona, str]:
+def stand_in_for(persona: Persona, who: StandIn) -> tuple[Persona, str]:
     """The stand-in covering for `persona`'s DJ, `who` as the DJ chose, and their voice."""
     sub = STAND_INS[who]
-    why = excuse(persona.dj, when)
+    why = excuse(persona.dj)
     cover = Persona(
         sub.name,
         persona.station,
@@ -508,7 +508,7 @@ class DJ:
             return script, await self._speech.say(script, voice, instructions)
 
         if is_eleven(voice) and await self._eleven_out():
-            persona, voice = stand_in_for(persona, stand_in, now)
+            persona, voice = stand_in_for(persona, stand_in)
         try:
             script, clip = await voiced(persona, voice)
         except SpeechError as error:
@@ -518,7 +518,7 @@ class DJ:
             log.warning(
                 "ElevenLabs couldn't read out %s's line, so a stand-in did: %s", persona.dj, error
             )
-            persona, voice = stand_in_for(persona, stand_in, now)
+            persona, voice = stand_in_for(persona, stand_in)
             script, clip = await voiced(persona, voice)
         if clip is None:
             return None

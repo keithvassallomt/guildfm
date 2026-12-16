@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from pydantic_core import PydanticCustomError
 
+from guildfm.anonymous import ANONYMOUS, named, sees_who
 from guildfm.models import Role, User
 from guildfm.permissions import ROLE_PERMISSIONS, Permission
 
@@ -107,17 +108,30 @@ class TemporaryPasswordOut(BaseModel):
 
 
 class PersonOut(BaseModel):
-    """Someone, as shown beside their requests."""
+    """Someone, as `viewer` sees them beside their requests. Someone anonymous is just
+    "Anonymous", with no id or photo, to all but the admins and themselves (anonymous.py)."""
 
-    id: int
+    id: int  # 0 for someone anonymous whose name isn't shown
     display_name: str
     avatar_url: str | None
+    anonymous: bool  # Announce my requests is off
 
     @classmethod
-    def of(cls, user: User | None) -> PersonOut | None:
+    def of(cls, user: User | None, viewer: User) -> PersonOut | None:
         if user is None:
             return None
-        return cls(id=user.id, display_name=user.display_name, avatar_url=user.avatar_url)
+        if user.announce_requests:
+            return cls(
+                id=user.id,
+                display_name=user.display_name,
+                avatar_url=user.avatar_url,
+                anonymous=False,
+            )
+        if sees_who(viewer, user.id):
+            return cls(
+                id=user.id, display_name=named(user), avatar_url=user.avatar_url, anonymous=True
+            )
+        return cls(id=0, display_name=ANONYMOUS, avatar_url=None, anonymous=True)
 
 
 class TrackOut(BaseModel):

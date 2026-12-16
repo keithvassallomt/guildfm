@@ -33,7 +33,9 @@ export type User = {
 export type Note = { version: string; text: string };
 
 /** Someone, as shown beside their requests. */
-export type Person = { id: number; display_name: string; avatar_url: string | null };
+/** Someone beside their requests. Someone anonymous (Announce my requests off) comes as
+ * "Anonymous", with no id or photo, but to the admins and themselves as "Priya (Anonymous)". */
+export type Person = { id: number; display_name: string; avatar_url: string | null; anonymous: boolean };
 
 export type Me = User & { permissions: Permission[] };
 

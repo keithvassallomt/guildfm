@@ -217,7 +217,7 @@ async def now(_: ActiveUser, request: Request, db: Db) -> NowOut:
 
 @router.get("/history")
 async def history(
-    _: ActiveUser,
+    viewer: ActiveUser,
     request: Request,
     db: Db,
     before: int | None = None,
@@ -240,7 +240,7 @@ async def history(
                 id=play.id,
                 track=TrackOut.of(play.track),
                 played_at=_when(play.played_at),
-                requested_by=PersonOut.of(play.requester),
+                requested_by=PersonOut.of(play.requester, viewer),
                 playlist=play.playlist.name if play.playlist else None,
                 station=play.station.name if play.station else None,
                 upvotes=play.upvotes,

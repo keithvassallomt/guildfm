@@ -94,11 +94,10 @@ async def request_song(state: Any, db: AsyncSession, user: User, track_id: str) 
         if at_kiosk:
             await kiosk.after_request(db, user, now)
 
-    queue.note(
-        f"Someone at the kiosk requested {track.title}"
-        if at_kiosk
-        else f"{user.display_name} requested {track.title}"
-    )
+    if at_kiosk:
+        queue.note(f"Someone at the kiosk requested {track.title}")
+    else:
+        queue.note_by(user, lambda who: f"{who} requested {track.title}")
     await _started(state)
     return track
 
@@ -157,7 +156,7 @@ async def request_album(state: Any, db: AsyncSession, user: User, album_id: str)
             raise Refused(409, "One of those songs was added just now. Try again.") from None
 
     songs = f"{len(adding)} {'song' if len(adding) == 1 else 'songs'}"
-    queue.note(f"{user.display_name} queued {album.name} by {album.artists} ({songs})")
+    queue.note_by(user, lambda who: f"{who} queued {album.name} by {album.artists} ({songs})")
     await _started(state)
     return AlbumQueued(album.name, album.artists, len(adding))
 
@@ -199,12 +198,10 @@ async def take_back(state: Any, db: AsyncSession, user: User, entry_id: int) -> 
 
     if at_kiosk:
         queue.note(f"Someone at the kiosk took {title} back")
+    elif own:
+        queue.note_by(user, lambda who: f"{who} removed {title}")
     else:
-        queue.note(
-            f"{user.display_name} removed {title}"
-            if own
-            else f"{user.display_name} took {title} out of the queue"
-        )
+        queue.note(f"{user.display_name} took {title} out of the queue")
     await queue.changed()
     return title
 

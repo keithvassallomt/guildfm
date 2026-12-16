@@ -125,6 +125,19 @@ def test_the_dj_on_air_answers_in_character(client, openai, station) -> None:
     assert openai.moderated == ["Hello Della", "Morning, User! Fancy a song?"]
 
 
+def test_only_admins_are_told_who_asked_anonymously(client, openai, station, people) -> None:
+    client.patch("/api/me", json={"announce_requests": False}).raise_for_status()
+    client.post("/api/queue", json={"track_id": spotify_id("dreams")}).raise_for_status()
+    for who in (people["curator"], ADMIN):
+        sign_in(client, *who)
+        openai.chats = [answer("Let me look.")]
+        say(client, "Who asked for Dreams?").raise_for_status()
+    curator, admin = (asked["input"] for asked in openai.asked_for("dj_chat"))
+    assert "requested by someone who'd rather not be named" in curator
+    assert "requested by User" not in curator
+    assert "requested by User, anonymously" in admin
+
+
 def test_each_person_has_their_own_chat(client, openai, station, people) -> None:
     say(client, "Hello")
     sign_in(client, *people["curator"])

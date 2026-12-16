@@ -531,15 +531,16 @@ def test_a_dj_with_an_openai_voice_needs_no_stand_in(client, openai, elevenlabs,
     assert "filling in" not in instructions(openai)[0]
 
 
-def test_the_excuse_holds_all_month() -> None:
-    from datetime import datetime
+def test_a_new_excuse_every_time() -> None:
+    import random
 
-    from guildfm.standins import EXCUSES, excuse
+    from guildfm.standins import EXCUSES, Excuses
 
-    first = excuse("Guildbert", datetime(2026, 12, 1))
-    assert first in EXCUSES
-    assert excuse("guildbert", datetime(2026, 12, 31)) == first
-    # Different DJs, and different months, mostly get different ones.
-    names = ["Guildbert", "Debbie", "Gemma", "Terry", "Malik"]
-    assert len({excuse(name, datetime(2026, 12, 1)) for name in names}) > 1
-    assert len({excuse("Guildbert", datetime(2027, month, 1)) for month in range(1, 13)}) > 1
+    excuses = Excuses(random.Random(1))
+    given = [excuses.next("Guildbert") for _ in range(len(EXCUSES) * 5)]
+    # Every one before any comes back, and never the same one twice running.
+    for start in range(0, len(given), len(EXCUSES)):
+        assert sorted(given[start : start + len(EXCUSES)]) == sorted(EXCUSES)
+    assert all(one != another for one, another in zip(given, given[1:], strict=False))
+    # The name's case doesn't matter.
+    assert excuses.next("guildbert") != given[-1]

@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from guildfm import actions, listener, steering
 from guildfm import announcement_requests as asks
 from guildfm.ai import AIError, object_schema
+from guildfm.anonymous import sees_who
 from guildfm.lineups import clock, minute_of, slot_at
 from guildfm.models import (
     AnnouncementRequest,
@@ -258,9 +259,9 @@ class OnAir:
     lineup: str | None
     until: int | None  # the minute its show ends, in a line-up
 
-    def answerer(self, dj: DJProfile, now: datetime) -> Answerer:
+    def answerer(self, dj: DJProfile) -> Answerer:
         if self.stand_in is not None:
-            why = excuse(dj.name, now)
+            why = excuse(dj.name)
             return Answerer(
                 dj,
                 self.stand_in.name,
@@ -526,9 +527,7 @@ class DJChat:
             await self._check_limits(db, user, now)
             day = await self.day(db)
             thread = await self.thread(db, user_id)
-            zone = ZoneInfo(await get_pref(db, "timezone"))
-            when = datetime.fromtimestamp(now, zone)
-            who = air.answerer(self._pick(air, host_id, text, thread), when)
+            who = air.answerer(self._pick(air, host_id, text, thread))
             # A new DJ since they last spoke: say who's on now.
             last = next((m for m in reversed(thread) if m.kind == "dj"), None)
             if last is not None and last.dj_name != who.name:
@@ -683,6 +682,11 @@ class DJChat:
             if requester.id == user.id:
                 return "requested by them"
             if not requester.announce_requests:
+                if sees_who(user, requester.id):
+                    return (
+                        f"requested by {requester.display_name}, anonymously: they're Anonymous "
+                        "to everyone else, so say so when you name them"
+                    )
                 return "requested by someone who'd rather not be named"
             return f"requested by {requester.display_name}"
 
@@ -873,8 +877,7 @@ class DJChat:
             if not await self._state.steering.back_to_normal(db, user):
                 raise actions.Refused(409, "The music's back to normal already.")
             thread = await self.thread(db, user_id)
-            zone = ZoneInfo(await get_pref(db, "timezone"))
-            who = air.answerer(self._pick(air, None, "", thread), datetime.fromtimestamp(now, zone))
+            who = air.answerer(self._pick(air, None, "", thread))
             line = self._line(user_id, await self.day(db), now, "dj", BACK_TO_NORMAL, who)
             line.chip = {"text": "Back to normal", "tone": "info"}
             db.add(line)

@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from guildfm.anonymous import ANONYMOUS, named
 from guildfm.lineups import Change, Opening, follow, gap_station, minute_of, put_on
 from guildfm.live import LiveHub
 from guildfm.models import (
@@ -28,6 +29,7 @@ from guildfm.models import (
     QueueEntry,
     SourceState,
     Station,
+    User,
     Vote,
 )
 from guildfm.playback import PlaybackController, Status
@@ -222,6 +224,21 @@ class QueueEngine:
 
     def note(self, text: str) -> None:
         self.activity.appendleft({"text": text, "at": self._clock()})
+
+    def note_by(self, requester: User, line: Callable[[str], str]) -> None:
+        """Note something a requester did, `line` putting their name in. Someone anonymous is
+        Anonymous in it, but for the admins and themselves (anonymous.py)."""
+        if requester.announce_requests:
+            self.note(line(requester.display_name))
+            return
+        self.activity.appendleft(
+            {
+                "text": line(ANONYMOUS),
+                "named": line(named(requester)),
+                "by": requester.id,
+                "at": self._clock(),
+            }
+        )
 
     async def office_time(self, db: AsyncSession, ahead: float = 0) -> datetime:
         """The time in the office, `ahead` seconds from now."""
@@ -643,9 +660,9 @@ class QueueEngine:
                     )
                 )
                 if entry.requester:
-                    self.note(
-                        f"Now playing {entry.track.title}, "
-                        f"requested by {entry.requester.display_name}"
+                    title = entry.track.title
+                    self.note_by(
+                        entry.requester, lambda who: f"Now playing {title}, requested by {who}"
                     )
                 elif entry.playlist:
                     self.note(f"Now playing {entry.track.title} from {entry.playlist.name}")

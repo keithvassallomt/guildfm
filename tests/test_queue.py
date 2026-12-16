@@ -51,6 +51,38 @@ def test_requesting_a_song(client: TestClient, people) -> None:
     assert body["activity"][0]["text"] == "User requested Dreams"
 
 
+def test_someone_anonymous_is_named_only_to_the_admins_and_themselves(
+    client: TestClient, people, speakers: FakeSpeakers
+) -> None:
+    sign_in(client, *people["user"])
+    client.patch("/api/me", json={"announce_requests": False}).raise_for_status()
+    body = request(client, "dreams").json()
+    assert body["waiting"][0]["requested_by"]["display_name"] == "User (Anonymous)"
+    assert body["waiting"][0]["requested_by"]["anonymous"] is True
+    assert body["activity"][0]["text"] == "User (Anonymous) requested Dreams"
+
+    sign_in(client, *people["curator"])
+    body = queue(client)
+    hidden = {"id": 0, "display_name": "Anonymous", "avatar_url": None, "anonymous": True}
+    assert body["waiting"][0]["requested_by"] == hidden
+    assert body["activity"][0]["text"] == "Anonymous requested Dreams"
+
+    sign_in(client, *ADMIN)
+    body = queue(client)
+    assert body["waiting"][0]["requested_by"]["display_name"] == "User (Anonymous)"
+    assert body["activity"][0]["text"] == "User (Anonymous) requested Dreams"
+
+    # Playing, and in the songs played today.
+    client.post("/api/playback/play").raise_for_status()
+    played = client.get("/api/history").json()["plays"][0]
+    assert played["requested_by"]["display_name"] == "User (Anonymous)"
+    sign_in(client, *people["curator"])
+    body = queue(client)
+    assert body["playing"]["requested_by"] == hidden
+    assert "Now playing Dreams, requested by Anonymous" in [a["text"] for a in body["activity"]]
+    assert client.get("/api/history").json()["plays"][0]["requested_by"] == hidden
+
+
 def test_requests_need_signing_in(client: TestClient) -> None:
     assert request(client, "dreams").status_code == 401
 

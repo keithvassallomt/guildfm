@@ -7,6 +7,16 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Someone with **Announce my requests** turned off is now anonymous in the queue too: their
+  requests say Anonymous, with no photo, in the queue, on Now Playing, in **Played today** and in
+  the queue's activity. Admins still see who, as "Priya (Anonymous)", and so do they, beside
+  their own requests. Asked in Talk to the DJ, the DJ tells an admin who it was, and that they
+  asked anonymously.
+- A stand-in DJ gives a different excuse for the usual DJ every time, rather than the same one
+  all month, and has eight more to choose from.
+
 ## [0.4.8] - 2026-12-14
 
 ### Changed
