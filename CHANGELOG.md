@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-16
+
 ### Changed
 
 - Someone with **Announce my requests** turned off is now anonymous in the queue too: their
