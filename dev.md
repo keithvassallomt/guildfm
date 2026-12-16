@@ -42,6 +42,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 30: DJ avatars
 - [x] Stage 31: Talk to the DJ
 - [ ] Stage 32: Dropped songs
+- [ ] Stage 33: Mags
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -547,3 +548,22 @@ Goal: when the speakers drop a song partway through by themselves, nobody loses 
 - [ ] Deploy to office box
 
 Done when: a song the speakers drop partway through carries on from where it stopped, and a second one within an hour shows admins the notice naming the speaker to restart.
+
+## Stage 33: Mags
+Goal: admins and curators can ask Mags, the station manager, in plain words to do anything they could do in GuildFM themselves, from any page, with big changes waiting for their OK. Asked for by Keith on 2026-12-16; the plan and the decisions are in [mags.md](mags.md). Nothing changes on the kiosk.
+- [x] The prototype canvas ([canvas](https://claude.ai/artifact/MRCVeTJ4N7HhtykXUsd4Az), made 2026-12-16): four ways in (A its own page, B a panel, C a command bar, D B's sidebar button opening C's bar) on desktop and phone, with four scripted conversations (a new station, a line-up change, deleting a user, a curator turned down). Keith picked D and the name Mags, and Mags was painted the same day in the DJs' style (`web/public/mags.webp`)
+- [ ] Route descriptions: a plain-words docstring on every route Mags may use, the routes grouped into areas, and each marked as a lookup, a small change, a big change or left out (unmarked means left out)
+- [ ] The tools: generated from the app's routes and run inside GuildFM as the person asking, with the session their message came with, so each route's own permission check decides. Left-out routes aren't offered
+- [ ] A tool loop in `ai.py`: call a tool, read the answer, carry on, with a cap of 8 steps and a time limit per message
+- [ ] The OK card for big changes, written by GuildFM from the call itself (the route's description, the names of what it touches, what would change). Do it runs exactly that call then; Cancel drops it; a card goes stale when the chat moves on or after 10 minutes. Small changes run straight away with a receipt line
+- [ ] Mags: the instructions (an old radio hand, unflappable and dry, humour kept light, never on refusals or the card), the person's name and role, the Guild as a co-working space, the help topics that match the ask. Text only
+- [ ] The chat: kept on the server, one running chat a person, carrying on across pages, tabs and reloads until a new one; replies over the websocket; a title from the first ask; a line saying what Mags is doing while it works
+- [ ] The way in, as D: Ask Mags at the bottom of the sidebar with "Ctrl K" or "Carry on: …" under it, the pop-up over the dimmed page, Ctrl K or Cmd K from any page, Esc or a click outside to close; on phones Mags' face in the header with a dot while a chat is going, opening the bar full screen. Admins and curators only, never the kiosk; opening it closes the DJ chat and the other way round
+- [ ] Keeping it safe: everything read from GuildFM fenced off as data, a limit on messages an hour, and `tools/mags_redteam.py` with instructions hidden in names, listener messages, playlists and DJs, a curator claiming an admin said yes, and asks from outside GuildFM
+- [ ] A record of every change Mags makes (who asked, what ran, when, how it went), listed for admins on the Status page and kept 30 days
+- [ ] Settings: a Mags section, on or off (off to start with)
+- [ ] Tests, stream.md (a Mags section and the permissions table), the help (a Mags topic, pointers from the Admin topics) and its screenshots, the changelog
+- [ ] What's new, with the release
+- [ ] Deploy to office box
+
+Done when: at the office, an admin asks Mags to make a station, put it in a line-up and delete an account, OKs each on a card and sees each change on its page; a curator asking for an admin's job gets a polite no; and the chat is still there after a reload.
