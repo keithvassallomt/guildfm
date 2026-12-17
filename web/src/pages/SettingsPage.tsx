@@ -263,6 +263,19 @@ export function SettingsPage() {
               </p>
             </Section>
 
+            <Section title="Mags">
+              <ToggleRow
+                label="Mags, the station manager"
+                hint="Admins and curators can ask Mags, in their own words, to do anything they could do in GuildFM themselves. Big changes wait for their OK on a card."
+                checked={values.mags_on}
+                onChange={(mags_on) => save({ mags_on })}
+              />
+              <p className={styles.muted}>
+                Mags answers in writing, so it uses OpenAI but no ElevenLabs credits. Each person can send 20 messages
+                an hour. Every change Mags makes is listed on the Status page for 30 days.
+              </p>
+            </Section>
+
             <Section title="Kiosk">
               <Row
                 label="Places"

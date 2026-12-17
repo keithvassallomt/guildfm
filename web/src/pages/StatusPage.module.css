@@ -145,3 +145,8 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+
+/* Show all of Mags' changes, under the list. */
+.more {
+  align-self: flex-start;
+}

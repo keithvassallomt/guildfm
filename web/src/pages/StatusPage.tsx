@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api, errorText, type Service, type ServiceState, type SystemStatus } from "../api";
+import {
+  api,
+  errorText,
+  type MagsChangeRecord,
+  type Service,
+  type ServiceState,
+  type SystemStatus,
+} from "../api";
+import { Button } from "../components/Button";
 import { HelpLink } from "../components/HelpLink";
 import { Icon } from "../components/Icon";
 import { StatusChip } from "../components/StatusChip";
@@ -71,11 +79,12 @@ function Credits({ used, limit, resets_at }: NonNullable<SystemStatus["credits"]
 /** For admins: whether GuildFM and everything it depends on is working, and what went wrong. */
 export function StatusPage() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [changes, setChanges] = useState<MagsChangeRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let showing = true;
-    const load = () =>
+    const load = () => {
       api<SystemStatus>("GET", "/status")
         .then((found) => {
           if (!showing) return;
@@ -83,6 +92,10 @@ export function StatusPage() {
           setError(null);
         })
         .catch((caught) => showing && setError(errorText(caught)));
+      api<MagsChangeRecord[]>("GET", "/mags/changes")
+        .then((found) => showing && setChanges(found))
+        .catch(() => {});
+    };
     load();
     const timer = window.setInterval(load, REFRESH_MS);
     return () => {
@@ -201,8 +214,49 @@ export function StatusPage() {
               </section>
             </div>
           </div>
+
+          {/* Only once Mags has changed something: most offices never turn it on. */}
+          {!!changes?.length && <MagsChanges changes={changes} />}
         </>
       )}
     </div>
+  );
+}
+
+const SHOWN = 10;
+
+/** Every change Mags made, or tried to, in the last 30 days: who asked, what for, and how it went. */
+function MagsChanges({ changes }: { changes: MagsChangeRecord[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? changes : changes.slice(0, SHOWN);
+  return (
+    <section className={styles.section} aria-labelledby="mags-changes">
+      <h2 id="mags-changes" className={styles.sectionTitle}>
+        Changes made by Mags
+      </h2>
+      <ul className={s.problems}>
+        {shown.map((change, i) => (
+          <li key={`${change.at} ${i}`} className={s.problem}>
+            <span className={s.problemHead}>
+              <span className={s.name}>{change.title}</span>
+              <span className={change.ok ? s.state : s.stateBad}>
+                {!change.ok ? "GuildFM said no" : change.kind === "big" ? "OK'd on a card" : "Done"}
+              </span>
+            </span>
+            {change.problem && <p className={s.detail}>{change.problem}</p>}
+            <p className={s.when}>
+              {change.who}, {dayAndTime(change.at)}
+              {change.asked && <>: “{change.asked}”</>}
+            </p>
+            {change.call && <span className={`${s.path} ${s.source}`}>{change.call}</span>}
+          </li>
+        ))}
+      </ul>
+      {changes.length > SHOWN && (
+        <Button variant="secondary" className={s.more} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${changes.length}`}
+        </Button>
+      )}
+    </section>
   );
 }

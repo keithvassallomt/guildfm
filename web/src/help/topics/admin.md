@@ -23,3 +23,5 @@ The admin pages are under **Admin**, in the menu on the left.
 - **Status**: whether the speakers and everything else GuildFM needs are working. See [The Status page](topic:status).
 
 The playback controls, the volume and **Stop all** are on **Now Playing**. See [Play, pause and skip](topic:playing).
+
+Once it's turned on in **Settings**, you can also ask Mags, the station manager, to do any of this for you in your own words. See [Asking Mags](topic:asking-mags).

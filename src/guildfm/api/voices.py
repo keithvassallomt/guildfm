@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from guildfm.auth import ActiveUser
+from guildfm.mags.marks import lookup
 from guildfm.prefs import VOICES
 
 router = APIRouter()
@@ -23,8 +24,10 @@ class VoicesOut(BaseModel):
     credits_limit: int | None
 
 
-@router.get("/voices")
+@router.get("/voices", openapi_extra=lookup("voices", "stations"))
 async def voices(_: ActiveUser, request: Request) -> VoicesOut:
+    """The voices a DJ or an announcement can have: OpenAI's by name, and the ElevenLabs
+    account's with what each sounds like. A talk station's DJs need ElevenLabs voices."""
     speech = request.app.state.speech
     return VoicesOut(
         openai=list(VOICES),

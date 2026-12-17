@@ -8,6 +8,7 @@ from guildfm.api import (
     health,
     jingles,
     lineups,
+    mags,
     now,
     playback,
     playlists,
@@ -40,3 +41,4 @@ router.include_router(jingles.router)
 router.include_router(voices.router)
 router.include_router(chat.router)
 router.include_router(status.router)
+router.include_router(mags.router)

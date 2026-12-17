@@ -16,6 +16,7 @@ from guildfm.announcements import Announcer, CantAnnounce, upcoming
 from guildfm.api.settings import HHMM
 from guildfm.auth import require
 from guildfm.db import get_session
+from guildfm.mags.marks import big, lookup
 from guildfm.models import Announcement, AnnouncementPlay, AnnounceMode, Repeat, User
 from guildfm.permissions import Permission
 from guildfm.prefs import DAYS, get_pref
@@ -39,19 +40,29 @@ class RoomRef(BaseModel):
 
 
 class NowIn(BaseModel):
-    text: Text
+    text: Text = Field(description="What's read out, in the announcement voice")
     # The rooms it plays in, or None for every room.
-    rooms: Annotated[list[RoomRef], Field(min_length=1, max_length=20)] | None = None
+    rooms: Annotated[list[RoomRef], Field(min_length=1, max_length=20)] | None = Field(
+        None, description="The rooms it plays in, from the speakers' state; left out, every room"
+    )
     # After the current song unless asked: for every room, the rooms play it in step.
-    mode: AnnounceMode = AnnounceMode.AFTER
+    mode: AnnounceMode = Field(
+        AnnounceMode.AFTER,
+        description="after: between songs, once the current one ends. over: straight away, "
+        "over the music, which goes quiet and comes back up",
+    )
 
 
 class ScheduleIn(NowIn):
-    start_date: date
-    at: str = Field(pattern=HHMM)
-    repeat: Repeat = Repeat.ONCE
-    days: list[Literal[DAYS]] = []
-    ends_on: date | None = None
+    start_date: date = Field(description="The first day it plays")
+    at: str = Field(pattern=HHMM, description="The time it plays, 24-hour, office time")
+    repeat: Repeat = Field(
+        Repeat.ONCE,
+        description="once, daily, weekdays, days (the days chosen), or hourly (every hour at "
+        "the same minutes past, in playback hours)",
+    )
+    days: list[Literal[DAYS]] = Field([], description="The days, for repeat days")
+    ends_on: date | None = Field(None, description="The last day it plays, if it repeats")
 
     @model_validator(mode="after")
     def makes_sense(self) -> ScheduleIn:
@@ -173,8 +184,10 @@ async def _find(db: AsyncSession, announcement_id: int) -> Announcement:
     return rule
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("announcements", "announcements"))
 async def everything(_: Admin, request: Request, db: Db) -> AnnouncementsOut:
+    """The scheduled announcements, soonest first, with when each next plays, then the last
+    few that played and who they're down to."""
     office = await Office.read(db, request)
     scheduled = [office.describe(rule) for rule in (await db.scalars(select(Announcement))).all()]
     scheduled.sort(key=lambda a: (not a.active, a.next_at is None, a.next_at or office.now, a.id))
@@ -198,8 +211,14 @@ async def everything(_: Admin, request: Request, db: Db) -> AnnouncementsOut:
     )
 
 
-@router.post("", status_code=201)
+@router.post(
+    "",
+    status_code=201,
+    openapi_extra=big("schedule_announcement", "announcements", "Schedule an announcement"),
+)
 async def schedule(body: ScheduleIn, user: Admin, request: Request, db: Db) -> AnnouncementOut:
+    """Schedule an announcement, once or repeating. It's voiced straight away, so it's ready
+    when it's due."""
     # Made now, so it's ready when it's due, and any problem with OpenAI shows straight away.
     async with problems():
         await announcer(request).speak(body.text)
@@ -212,7 +231,7 @@ async def schedule(body: ScheduleIn, user: Admin, request: Request, db: Db) -> A
     return (await Office.read(db, request)).describe(rule)
 
 
-@router.post("/now")
+@router.post("/now", openapi_extra=big("announce_now", "announcements", "Make an announcement now"))
 async def now(body: NowIn, user: Admin, request: Request) -> PlayedOut:
     """Play an announcement straight away, or after the current song. It isn't kept, beyond
     the log of what played."""
@@ -232,15 +251,25 @@ async def preview(body: PreviewIn, _: Admin, request: Request) -> FileResponse:
     return FileResponse(clip.path, media_type="audio/mpeg")
 
 
-@router.get("/{announcement_id}")
+@router.get("/{announcement_id}", openapi_extra=lookup("announcement", "announcements"))
 async def one(announcement_id: int, _: Admin, request: Request, db: Db) -> AnnouncementOut:
+    """A scheduled announcement, and when it next plays."""
     return (await Office.read(db, request)).describe(await _find(db, announcement_id))
 
 
-@router.put("/{announcement_id}")
+@router.put(
+    "/{announcement_id}",
+    openapi_extra=big(
+        "change_announcement", "announcements", "Change {announcement_id}", whole=True
+    ),
+)
 async def change(
     announcement_id: int, body: ScheduleIn, user: Admin, request: Request, db: Db
 ) -> AnnouncementOut:
+    """Change a scheduled announcement: its words, rooms, time and how it repeats.
+    \f
+    The announcement comes whole. Mags sends only what changes, laid over it as it is
+    (mags/tools.py)."""
     rule = await _find(db, announcement_id)
     async with problems():
         await announcer(request).speak(body.text)
@@ -253,7 +282,10 @@ async def change(
     return (await Office.read(db, request)).describe(rule)
 
 
-@router.patch("/{announcement_id}")
+@router.patch(
+    "/{announcement_id}",
+    openapi_extra=big("switch_announcement", "announcements", "Turn {announcement_id} on or off"),
+)
 async def switch(
     announcement_id: int, body: ActiveIn, _: Admin, request: Request, db: Db
 ) -> AnnouncementOut:
@@ -267,15 +299,23 @@ async def switch(
     return (await Office.read(db, request)).describe(rule)
 
 
-@router.delete("/{announcement_id}", status_code=204)
+@router.delete(
+    "/{announcement_id}",
+    status_code=204,
+    openapi_extra=big("delete_announcement", "announcements", "Delete {announcement_id}"),
+)
 async def delete(announcement_id: int, _: Admin, request: Request, db: Db) -> Response:
+    """Delete a scheduled announcement for good."""
     await db.delete(await _find(db, announcement_id))
     await db.commit()
     await _changed(request)
     return Response(status_code=204)
 
 
-@router.post("/{announcement_id}/play")
+@router.post(
+    "/{announcement_id}/play",
+    openapi_extra=big("play_announcement", "announcements", "Play {announcement_id} now"),
+)
 async def play_now(announcement_id: int, user: Admin, request: Request, db: Db) -> PlayedOut:
     """Play a scheduled announcement now, over the music. Its schedule carries on as before."""
     rule = await _find(db, announcement_id)

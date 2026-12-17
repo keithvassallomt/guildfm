@@ -9,6 +9,7 @@ from tools.screenshots.shots import (  # noqa: F401  (each registers its shots)
     chat,
     lineups,
     listening,
+    mags,
     music,
     playlists,
     radio,

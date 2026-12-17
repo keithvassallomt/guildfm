@@ -21,6 +21,7 @@ from guildfm.auth import (
     sign_out,
 )
 from guildfm.db import get_session
+from guildfm.mags.marks import big, lookup
 from guildfm.models import AVATARS, Role, User
 from guildfm.names import name_problem
 from guildfm.news import unseen
@@ -87,8 +88,9 @@ async def logout(request: Request) -> None:
     sign_out(request)
 
 
-@router.get("/me")
+@router.get("/me", openapi_extra=lookup("about_me", "me"))
 async def me(user: CurrentUser) -> MeOut:
+    """The person signed in: their name, username, role and what they may do."""
     return MeOut.of(user)
 
 
@@ -116,17 +118,21 @@ async def news_seen(user: ActiveUser, db: Db) -> MeOut:
     return MeOut.of(user)
 
 
-@router.get("/roles")
+@router.get("/roles", openapi_extra=lookup("roles", "users"))
 async def roles(_: ActiveUser) -> dict[Role, list[Permission]]:
-    """What each role may do, so the help can be read as another role would see it."""
+    """What each role (user, curator, admin and the kiosk) may do.
+    \f
+    The help uses it to be read as another role would see it."""
     return {
         role: [permission for permission in Permission if permission in allowed]
         for role, allowed in ROLE_PERMISSIONS.items()
     }
 
 
-@router.patch("/me")
+@router.patch("/me", openapi_extra=big("change_me", "me", "Change your account"))
 async def update_me(body: ProfileIn, user: ActiveUser, request: Request, db: Db) -> MeOut:
+    """Change your own display name, or whether the DJ says your name when your request plays.
+    A new name is checked by the AI first, and can be turned down."""
     if body.display_name is not None and body.display_name != user.display_name:
         problem = await name_problem(request.app.state.ai, body.display_name)
         if problem:
@@ -159,8 +165,9 @@ async def set_avatar(request: Request, user: ActiveUser, db: Db) -> MeOut:
     return MeOut.of(user)
 
 
-@router.delete("/me/avatar")
+@router.delete("/me/avatar", openapi_extra=big("remove_my_photo", "me", "Remove your photo"))
 async def remove_avatar(request: Request, user: ActiveUser, db: Db) -> MeOut:
+    """Take away your own photo, leaving your initials beside your name."""
     forget_avatar(request, user)
     await db.commit()
     await request.app.state.queue.changed()

@@ -38,3 +38,9 @@ GuildFM backs itself up every day: everyone's accounts, the playlists, stations 
 ## Recent problems
 
 The latest warnings and errors, newest first, with how many times each has happened. Most sort themselves out, such as the weather service not answering once. If one keeps happening, pass it on to whoever set GuildFM up.
+
+## Changes made by Mags
+
+Once Mags has changed something, every change it made or tried to in the last 30 days is listed at the bottom, newest first: who asked and what they asked, the change, the call GuildFM made, and whether it went through. A change that was refused says why. See [Asking Mags](topic:asking-mags).
+
+![Mags' changes](shot:status-mags)

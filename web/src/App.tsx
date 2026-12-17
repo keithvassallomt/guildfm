@@ -1,4 +1,4 @@
-import { type CSSProperties, lazy, type ReactNode, Suspense, useState } from "react";
+import { type CSSProperties, lazy, type ReactNode, Suspense, useCallback, useState } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams, useSearchParams } from "react-router";
 import type { Permission } from "./api";
 import styles from "./App.module.css";
@@ -11,6 +11,8 @@ import { QuickControls } from "./components/QuickControls";
 import { UpdateBar } from "./components/UpdateBar";
 import { LiveProvider } from "./live/LiveProvider";
 import { KioskUpdateWatcher, UpdateWatcher } from "./live/UpdateWatcher";
+import { MagsBar } from "./mags/Mags";
+import { MagsProvider } from "./mags/MagsProvider";
 import { WhatsNew } from "./news/WhatsNew";
 import { AdminPage } from "./pages/AdminPage";
 import { AnnouncementEditor } from "./pages/AnnouncementEditor";
@@ -38,9 +40,14 @@ function Shell() {
   const { pathname } = useLocation();
   // Admins get quick controls everywhere but Now Playing, which has the controls.
   const quick = can("control_playback") && pathname !== "/";
-  // Talk to the DJ: a button while a station with a DJ is on, above the quick controls.
+  // Talk to the DJ: a button while a station with a DJ is on, above the quick controls. It and
+  // Mags, the station manager, are never open together: opening one closes the other.
   const chat = useChatStatus();
-  const [chatOpen, setChatOpen] = useState(false);
+  const [open, setOpen] = useState<"chat" | "mags" | null>(null);
+  const chatOpen = open === "chat";
+  const shut = useCallback((which: "chat" | "mags") => setOpen((now) => (now === which ? null : now)), []);
+  const openMags = useCallback(() => setOpen("mags"), []);
+  const closeMags = useCallback(() => shut("mags"), [shut]);
   const chatButton = !chatOpen && !!(chat.status?.can_chat && chat.status.on_air);
   const buttons = Number(quick) + Number(chatButton);
   const space = {
@@ -51,24 +58,27 @@ function Shell() {
   return (
     // December dresses the app for Christmas; the kiosk never gets here, so it never does.
     <Season>
-      <div className={`${styles.app} ${chatOpen ? styles.chatOpen : ""}`} style={space}>
-        <Navigation />
-        <main className={styles.main}>
-          <FairyLights />
-          {can("control_playback") && <MonitorBar />}
-          <Outlet />
-        </main>
-        {quick && <QuickControls />}
-        <Chat
-          status={chat.status}
-          open={chatOpen}
-          onOpen={() => setChatOpen(true)}
-          onClose={() => setChatOpen(false)}
-          onChanged={chat.refresh}
-        />
-        <WhatsNew />
-        <UpdateBar />
-      </div>
+      <MagsProvider open={open === "mags"} onOpen={openMags} onClose={closeMags}>
+        <div className={`${styles.app} ${chatOpen ? styles.chatOpen : ""}`} style={space}>
+          <Navigation />
+          <main className={styles.main}>
+            <FairyLights />
+            {can("control_playback") && <MonitorBar />}
+            <Outlet />
+          </main>
+          {quick && <QuickControls />}
+          <Chat
+            status={chat.status}
+            open={chatOpen}
+            onOpen={() => setOpen("chat")}
+            onClose={() => shut("chat")}
+            onChanged={chat.refresh}
+          />
+          <MagsBar />
+          <WhatsNew />
+          <UpdateBar />
+        </div>
+      </MagsProvider>
     </Season>
   );
 }

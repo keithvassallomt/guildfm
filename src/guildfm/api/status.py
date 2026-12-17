@@ -15,6 +15,7 @@ from guildfm.auth import require
 from guildfm.backups import backups, made_at
 from guildfm.db import get_session
 from guildfm.health import Health
+from guildfm.mags.marks import lookup
 from guildfm.models import SpotifyAccount, User
 from guildfm.permissions import Permission
 from guildfm.playback import Status
@@ -144,8 +145,10 @@ def _ffmpeg(request: Request) -> ServiceOut:
     return ServiceOut(key="ffmpeg", name="ffmpeg", state=state, detail=detail)
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("status", "settings"))
 async def status(_: Admin, request: Request, db: Db) -> StatusOut:
+    """How GuildFM is doing: its version, the speakers, Spotify, OpenAI, ElevenLabs and its
+    credits, the backups, disk space, and recent problems."""
     state = request.app.state
     settings = state.settings
     openai = Health.together(state.ai.health, state.speech.openai_health)

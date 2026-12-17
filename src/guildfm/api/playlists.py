@@ -16,6 +16,7 @@ from guildfm.api.search import AlbumOut
 from guildfm.auth import require
 from guildfm.db import get_session
 from guildfm.kiosk import is_kiosk
+from guildfm.mags.marks import big, lookup, small
 from guildfm.models import Playlist, PlaylistKind, PlaylistTrack, SourceState, Track, User
 from guildfm.permissions import Permission
 from guildfm.playlists import add_track, covers, current_source, thumb_down, tracks_of
@@ -136,8 +137,9 @@ async def _track(db: AsyncSession, request: Request, track_id: str) -> Track:
     return track
 
 
-@router.get("/playlists")
+@router.get("/playlists", openapi_extra=lookup("playlists", "playlists"))
 async def playlists(_: Viewer, db: Db) -> list[PlaylistOut]:
+    """Every playlist, Best Voted first, with how many songs each has and which is on."""
     rows = (await db.scalars(select(Playlist))).unique().all()
     # Best Voted first, then by name.
     ordered = sorted(rows, key=lambda p: (p.kind != PlaylistKind.BEST_VOTED, p.name.lower()))
@@ -148,8 +150,13 @@ class NewPlaylistIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
 
-@router.post("/playlists", status_code=201)
+@router.post(
+    "/playlists",
+    status_code=201,
+    openapi_extra=big("create_playlist", "playlists", "Make a playlist called {name}"),
+)
 async def create(body: NewPlaylistIn, user: Editor, db: Db) -> PlaylistDetailOut:
+    """A new, empty playlist."""
     playlist = Playlist(
         name=body.name.strip(),
         kind=PlaylistKind.CUSTOM,
@@ -162,10 +169,14 @@ async def create(body: NewPlaylistIn, user: Editor, db: Db) -> PlaylistDetailOut
 
 
 class ImportIn(BaseModel):
-    link: str
+    link: str = Field(description="A Spotify playlist or album link, or its URI")
 
 
-@router.post("/playlists/import", status_code=201)
+@router.post(
+    "/playlists/import",
+    status_code=201,
+    openapi_extra=big("import_playlist", "playlists", "Import a playlist from Spotify"),
+)
 async def import_playlist(body: ImportIn, user: Editor, request: Request, db: Db):
     """A playlist from a Spotify playlist or album link. An album becomes a playlist named after
     it, in track order."""
@@ -199,18 +210,23 @@ async def import_playlist(body: ImportIn, user: Editor, request: Request, db: Db
     return await _detail(db, playlist)
 
 
-@router.get("/playlists/{playlist_id}")
+@router.get("/playlists/{playlist_id}", openapi_extra=lookup("playlist", "playlists"))
 async def playlist(playlist_id: int, _: Viewer, db: Db) -> PlaylistDetailOut:
+    """A playlist and its songs."""
     return await _detail(db, await _playlist(db, playlist_id))
 
 
 class PlaylistChangesIn(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=100)
-    shuffle: bool | None = None
+    shuffle: bool | None = Field(None, description="Whether it plays in a random order")
 
 
-@router.patch("/playlists/{playlist_id}")
+@router.patch(
+    "/playlists/{playlist_id}",
+    openapi_extra=big("change_playlist", "playlists", "Change {playlist_id}"),
+)
 async def change(playlist_id: int, body: PlaylistChangesIn, _: Editor, db: Db) -> PlaylistDetailOut:
+    """Rename a playlist, or turn shuffle on or off. Best Voted keeps its name."""
     playlist = await _playlist(db, playlist_id)
     if body.name is not None:
         if playlist.kind == PlaylistKind.BEST_VOTED:
@@ -222,8 +238,14 @@ async def change(playlist_id: int, body: PlaylistChangesIn, _: Editor, db: Db) -
     return await _detail(db, playlist)
 
 
-@router.delete("/playlists/{playlist_id}", status_code=204)
+@router.delete(
+    "/playlists/{playlist_id}",
+    status_code=204,
+    openapi_extra=big("delete_playlist", "playlists", "Delete {playlist_id}"),
+)
 async def delete(playlist_id: int, _: Editor, request: Request, db: Db) -> None:
+    """Delete a playlist for good. A line-up playing it carries on with a gap in its place.
+    Best Voted can't be deleted."""
     playlist = await _playlist(db, playlist_id)
     if playlist.kind == PlaylistKind.BEST_VOTED:
         raise HTTPException(409, "Best Voted can't be deleted.")
@@ -238,13 +260,19 @@ async def delete(playlist_id: int, _: Editor, request: Request, db: Db) -> None:
 
 
 class TrackIn(BaseModel):
-    track_id: str = Field(pattern=r"^[A-Za-z0-9]{22}$")
+    track_id: str = Field(
+        pattern=r"^[A-Za-z0-9]{22}$", description="The song's Spotify id, from a search"
+    )
 
 
-@router.post("/playlists/{playlist_id}/tracks")
+@router.post(
+    "/playlists/{playlist_id}/tracks",
+    openapi_extra=big("add_to_playlist", "playlists", "Add {track_id} to {playlist_id}"),
+)
 async def add(
     playlist_id: int, body: TrackIn, _: Editor, request: Request, db: Db
 ) -> PlaylistDetailOut:
+    """Add a song to the end of a playlist. Best Voted fills itself from the votes."""
     playlist = await _playlist(db, playlist_id)
     if playlist.kind == PlaylistKind.BEST_VOTED:
         raise HTTPException(409, "Best Voted fills itself from the votes.")
@@ -257,10 +285,15 @@ async def add(
 
 
 class AlbumIn(BaseModel):
-    album_id: str = Field(pattern=r"^[A-Za-z0-9]{22}$")
+    album_id: str = Field(
+        pattern=r"^[A-Za-z0-9]{22}$", description="The album's Spotify id, from a search"
+    )
 
 
-@router.post("/playlists/{playlist_id}/albums")
+@router.post(
+    "/playlists/{playlist_id}/albums",
+    openapi_extra=big("add_album_to_playlist", "playlists", "Add {album_id} to {playlist_id}"),
+)
 async def add_album(
     playlist_id: int, body: AlbumIn, _: Editor, request: Request, db: Db
 ) -> PlaylistDetailOut:
@@ -277,17 +310,21 @@ async def add_album(
     return await _detail(db, playlist)
 
 
-@router.get("/albums/{album_id}")
+@router.get("/albums/{album_id}", openapi_extra=lookup("album", "playlists"))
 async def album(album_id: str, _: Editor, request: Request, db: Db) -> AlbumDetailOut:
-    """An album's songs, to look over before adding them to a playlist."""
+    """An album's songs, as GuildFM would add them to a playlist."""
     found, tracks = await album_songs(db, request, album_id)
     return AlbumDetailOut(**found.model_dump(), items=[TrackOut.of(track) for track in tracks])
 
 
-@router.delete("/playlists/{playlist_id}/tracks/{track_id}")
+@router.delete(
+    "/playlists/{playlist_id}/tracks/{track_id}",
+    openapi_extra=big("remove_from_playlist", "playlists", "Take {track_id} out of {playlist_id}"),
+)
 async def remove(
     playlist_id: int, track_id: str, _: Editor, request: Request, db: Db
 ) -> PlaylistDetailOut:
+    """Take a song out of a playlist."""
     playlist = await _playlist(db, playlist_id)
     entry = await db.get(PlaylistTrack, (playlist.id, track_id))
     if entry:
@@ -300,7 +337,10 @@ async def remove(
 # The playing playlist
 
 
-@router.post("/playlists/{playlist_id}/play")
+@router.post(
+    "/playlists/{playlist_id}/play",
+    openapi_extra=big("play_playlist", "playlists", "Put {playlist_id} on"),
+)
 async def play(playlist_id: int, user: Player, request: Request, db: Db) -> PlaylistOut:
     """Make the playlist the one filling the gaps between requests, from the next song on."""
     playlist = await _playlist(db, playlist_id)
@@ -313,7 +353,9 @@ async def play(playlist_id: int, user: Player, request: Request, db: Db) -> Play
     return await _out(db, playlist)
 
 
-@router.delete("/source", status_code=204)
+@router.delete(
+    "/source", status_code=204, openapi_extra=big("requests_only", "playlists", "Requests only")
+)
 async def stop(user: Player, request: Request, db: Db) -> None:
     """Requests only: after the current song, nothing fills the gaps between requests, and
     nothing takes over when the queue runs out."""
@@ -325,11 +367,14 @@ async def stop(user: Player, request: Request, db: Db) -> None:
 
 
 class ThumbIn(BaseModel):
-    track_id: str
-    down: bool  # false takes the thumbs down back
+    track_id: str = Field(description="The upcoming song's Spotify id")
+    down: bool = Field(description="True for a thumbs down, false to take it back")
 
 
-@router.post("/source/vote")
+@router.post(
+    "/source/vote",
+    openapi_extra=small("thumbs_down_upcoming", "queue", "{down} on {track_id}"),
+)
 async def thumb(body: ThumbIn, user: Voter, request: Request, db: Db) -> dict:
     """A thumbs down on one of the playlist's or station's upcoming songs. At the kiosk, each
     tap is another, up to kiosk.VOTES on a song, and none can be taken back."""

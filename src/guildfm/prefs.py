@@ -48,6 +48,8 @@ DEFAULTS: dict[str, Any] = {
     "chat_who": "admins",
     "chat_listener_messages": True,  # listener messages go on air
     "chat_steer_people": 3,  # people asking for the same nudge, for it to take effect
+    # Mags, the station manager (mags/), for admins and curators: off to start with.
+    "mags_on": False,
     # What GuildFM is, for the AI writing system idents in the jingle generator.
     "about": (
         "GuildFM is the office radio. Everyone requests songs and votes on them, and AI stations "

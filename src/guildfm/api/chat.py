@@ -19,6 +19,7 @@ from guildfm.auth import ActiveUser, require
 from guildfm.chat import LONGEST, TURN_DOWNS, DJChat, ordinal
 from guildfm.db import get_session
 from guildfm.listener import KEPT_DAYS
+from guildfm.mags.marks import big, lookup, small
 from guildfm.models import (
     AnnouncementRequest,
     ChatFlag,
@@ -250,9 +251,15 @@ async def send(body: MessageIn, db: Db, user: ActiveUser, dj_chat: Chat) -> Thre
     return await _thread(db, dj_chat, user)
 
 
-@router.post("/steer/normal", response_model=ThreadOut)
+@router.post(
+    "/steer/normal",
+    response_model=ThreadOut,
+    openapi_extra=small("back_to_normal", "playback", "Put the music back to normal"),
+)
 async def back_to_normal(db: Db, user: ActiveUser, dj_chat: Chat) -> ThreadOut:
-    """Put the music back to normal after a nudge: curators and admins."""
+    """Put the music back to normal after people asked the DJ for it livelier, calmer, older or
+    newer: the station picks as usual again, and the DJ says so in your Talk to the DJ chat.
+    For curators and admins, with Talk to the DJ on for them and a DJ on air."""
     with refused_as_http():
         await dj_chat.back_to_normal(user.id)
     return await _thread(db, dj_chat, user)
@@ -298,16 +305,24 @@ class WaitingListOut(BaseModel):
 
 class ApproveIn(BaseModel):
     # The words to read out, if the admin changed them.
-    text: str | None = Field(default=None, max_length=MAX_TEXT)
+    text: str | None = Field(
+        default=None, max_length=MAX_TEXT, description="Other words to read out, if they change"
+    )
 
 
 class TurnDownIn(BaseModel):
-    why: str = Field(default="", max_length=200)  # optional; they see it
+    why: str = Field(
+        default="", max_length=200, description="Why not, for the person who asked to see"
+    )
 
 
-@router.get("/announcements", response_model=WaitingListOut)
+@router.get(
+    "/announcements",
+    response_model=WaitingListOut,
+    openapi_extra=lookup("waiting_announcements", "announcements"),
+)
 async def waiting_announcements(db: Db, _: Admin) -> WaitingListOut:
-    """For admins: announcements waiting for approval."""
+    """Announcements people asked the DJ for, waiting for an admin to approve or turn down."""
     rows = (
         await db.execute(
             select(AnnouncementRequest, User.role)
@@ -332,20 +347,31 @@ async def waiting_announcements(db: Db, _: Admin) -> WaitingListOut:
     )
 
 
-@router.post("/announcements/{request_id}/approve", status_code=204)
+@router.post(
+    "/announcements/{request_id}/approve",
+    status_code=204,
+    openapi_extra=big("approve_announcement", "announcements", "Approve {request_id}"),
+)
 async def approve_announcement(
     request_id: int, body: ApproveIn, user: Admin, requests: Asks
 ) -> None:
-    """The DJ on air reads it out after the current song."""
+    """Approve an announcement someone asked the DJ for: the DJ on air reads it out after the
+    current song."""
     text = (body.text or "").strip() or None
     with refused_as_http():
         await requests.approve(user, request_id, text)
 
 
-@router.post("/announcements/{request_id}/turn-down", status_code=204)
+@router.post(
+    "/announcements/{request_id}/turn-down",
+    status_code=204,
+    openapi_extra=big("turn_down_announcement", "announcements", "Turn down {request_id}"),
+)
 async def turn_down_announcement(
     request_id: int, body: TurnDownIn, user: Admin, requests: Asks
 ) -> None:
+    """Turn down an announcement someone asked the DJ for. They're told, with the reason if
+    there is one."""
     with refused_as_http():
         await requests.turn_down(user, request_id, body.why.strip())
 
@@ -398,10 +424,15 @@ def _when(at: float) -> datetime:
     return datetime.fromtimestamp(at, UTC)
 
 
-@router.get("/listener-messages", response_model=ListenerMessagesOut)
+@router.get(
+    "/listener-messages",
+    response_model=ListenerMessagesOut,
+    openapi_extra=lookup("listener_messages", "announcements"),
+)
 async def listener_messages(db: Db, user: Admin, dj_chat: Chat) -> ListenerMessagesOut:
-    """For admins: the last month's listener messages, and the turned-down tries of anyone who
-    earned a break from the chat. Nothing else of anyone's chat."""
+    """The last month's listener messages and announcements people asked the DJ for, with
+    what became of each, and the turned-down tries of anyone who earned a break from the chat.
+    Nothing else of anyone's chat."""
     since = dj_chat.clock().timestamp() - KEPT_DAYS * 24 * 60 * 60
     messages = await db.scalars(
         select(ListenerMessage)

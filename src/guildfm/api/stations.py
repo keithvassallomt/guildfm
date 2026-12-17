@@ -27,6 +27,7 @@ from guildfm.dj import voice_instructions
 from guildfm.dj_avatars import needs_painting
 from guildfm.hooks import changed_hooks, hooks_of, next_fresh
 from guildfm.jingles import forget
+from guildfm.mags.marks import big, lookup
 from guildfm.models import (
     DJProfile,
     DJStyle,
@@ -69,13 +70,15 @@ FeatureName = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 FeatureDoes = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 MOST_DJS = 6
 MOST_FEATURES = 8
+# A field still taken, but described in OpenAPI as deprecated, which keeps it out of Mags' tools.
+OLDER_FORM = {"deprecated": True}
 
 
 class Feature(BaseModel):
     """One of a talk show's own recurring features: its name, and how it works."""
 
-    name: FeatureName
-    does: FeatureDoes
+    name: FeatureName = Field(description="Said on air, so listeners know it's back")
+    does: FeatureDoes = Field(description="How it works")
 
 
 class NextHook(BaseModel):
@@ -88,19 +91,33 @@ class NextHook(BaseModel):
 class DJIn(BaseModel):
     """One of a station's DJs: the one with this id, with these details, or a new one."""
 
-    id: int | None = None
+    id: int | None = Field(
+        None,
+        description="An existing DJ, from the DJs lookup, who takes the details given here on "
+        "every station they host; left out for a new DJ",
+    )
     name: DJName
-    personality: Personality = ""
-    voice: Voice = "marin"
+    personality: Personality = Field("", description="How they come across, in a few sentences")
+    voice: Voice = Field("marin", description="Their voice, from the voices lookup")
     # Who covers while ElevenLabs is out (standins.py); None leaves it as it was.
-    stand_in: StandIn | None = None
-    pet_peeves: Hook = ""
-    soft_spots: Hook = ""
-    obsession: Obsession = ""
-    fresh_hooks: bool = True  # the AI rewrites a hook about monthly
+    stand_in: StandIn | None = Field(
+        None,
+        description="Who covers while ElevenLabs is out, for an ElevenLabs voice: male (Clive) "
+        "or female (Bev). Left out keeps it",
+    )
+    pet_peeves: Hook = Field("", description="What the other DJs can wind them up about")
+    soft_spots: Hook = Field("", description="What they go soft on, and give themselves away over")
+    obsession: Obsession = Field("", description="Something they keep coming back to")
+    fresh_hooks: bool = Field(
+        True, description="The AI rewrites one of their hooks about once a month"
+    )
     # What they look like, for their avatar; None leaves it as it was. A new one paints a new
     # avatar.
-    look: Look | None = None
+    look: Look | None = Field(
+        None,
+        description="What they look like, for their avatar. Left out keeps it; a new look paints "
+        "a new avatar",
+    )
 
 
 class StationDJOut(BaseModel):
@@ -119,28 +136,62 @@ class StationDJOut(BaseModel):
 
 
 class StationIn(BaseModel):
+    """A station, whole: what's left out goes back to how a new station has it."""
+
     name: Name
-    description: Brief
-    global_awareness: bool = False
-    dj: bool = False
-    dj_id: int | None = None  # the DJ these details are for; None for a new one
-    dj_name: DJName = ""
-    personality: Personality = ""
-    voice: Voice = "marin"
-    talk_every: int = Field(3, ge=1, le=120)
-    talk_unit: TalkUnit = TalkUnit.TRACKS
-    style: DJStyle = DJStyle.COMMENTARY
-    announce_requests: bool = True
-    jingles: bool = True
-    crossfade: bool = False
+    description: Brief = Field(
+        description="The music: styles, era, mood and anything to avoid. The AI reads it every "
+        "time it picks a song"
+    )
+    global_awareness: bool = Field(
+        False,
+        description="Knows what's going on: the time of day, the weather and music news shape "
+        "its songs and what the DJ says",
+    )
+    # The one-DJ form, from before talk stations: the editor sends `djs` now, and these are
+    # left out of what Mags sees (OLDER_FORM).
+    dj: bool = Field(False, json_schema_extra=OLDER_FORM)
+    dj_id: int | None = Field(None, json_schema_extra=OLDER_FORM)  # None for a new one
+    dj_name: DJName = Field("", json_schema_extra=OLDER_FORM)
+    personality: Personality = Field("", json_schema_extra=OLDER_FORM)
+    voice: Voice = Field("marin", json_schema_extra=OLDER_FORM)
+    talk_every: int = Field(3, ge=1, le=120, description="How often the DJ talks, in talk_unit")
+    talk_unit: TalkUnit = Field(TalkUnit.TRACKS, description="Songs (tracks) or minutes")
+    style: DJStyle = Field(
+        DJStyle.COMMENTARY,
+        description="announce: what was playing and what's next. commentary: trivia, the "
+        "weather and the odd story too",
+    )
+    announce_requests: bool = Field(True, description="The DJ says who asked for a request")
+    jingles: bool = Field(True, description="Jingles in the pause between songs")
+    crossfade: bool = Field(
+        False, description="Fade each song into the next, while this station is on"
+    )
     # The station's DJs, in order, in place of the one DJ above when given. None keeps the
     # one-DJ form.
-    djs: list[DJIn] | None = Field(None, max_length=MOST_DJS)
-    dynamic: Dynamic = ""  # how its DJs get on
-    talk_station: bool = False
-    talk_ratio: int = Field(40, ge=20, le=100)  # percent of its time that's talk
-    script_prompt: Prompt = ""
-    features: list[Feature] = Field(default_factory=list, max_length=MOST_FEATURES)
+    djs: list[DJIn] | None = Field(
+        None,
+        max_length=MOST_DJS,
+        description="The station's DJs in order: none for just music, one for music with a DJ, "
+        "two to six for a talk show, all with ElevenLabs voices. Each is a DJ who exists (by id, "
+        "from the DJs lookup), who takes the details given here on every station they host, or "
+        "a new one",
+    )
+    dynamic: Dynamic = Field("", description="A talk show's: how its DJs get on")
+    talk_station: bool = Field(
+        False, description="A talk show: its DJs chat, bicker and banter between songs"
+    )
+    talk_ratio: int = Field(
+        40, ge=20, le=100, description="A talk show's: the share of its time that's talk, in %"
+    )
+    script_prompt: Prompt = Field(
+        "", description="A talk show's: what it's about, as you'd brief a presenter"
+    )
+    features: list[Feature] = Field(
+        default_factory=list,
+        max_length=MOST_FEATURES,
+        description="A talk show's own recurring features, one each time the DJs talk",
+    )
 
     @model_validator(mode="after")
     def djs_make_sense(self) -> StationIn:
@@ -403,15 +454,19 @@ async def _host(db: AsyncSession, dj: DJIn, hooks: bool) -> DJProfile:
     return host
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("stations", "stations"))
 async def stations(_: Viewer, db: Db) -> list[StationOut]:
-    """Stations by name, then AI picks."""
+    """Every station, whole, by name, then AI picks (GuildFM's own, which can't be changed)."""
     rows = (await db.scalars(select(Station))).unique().all()
     ordered = sorted(rows, key=lambda s: (s.kind == StationKind.AI_PICKS, s.name.lower()))
     return [await _out(db, station) for station in ordered]
 
 
-@router.post("", status_code=201)
+@router.post(
+    "",
+    status_code=201,
+    openapi_extra=big("create_station", "stations", "Make a station called {name}"),
+)
 async def create(body: StationIn, user: Maker, request: Request, db: Db) -> StationOut:
     """A new station. Its cover, and any new DJ's avatar, are painted in the background, in
     half a minute or so."""
@@ -511,13 +566,22 @@ async def preview_hour(body: HourIn, _: Maker, request: Request) -> HourOut:
     )
 
 
-@router.get("/{station_id}")
+@router.get("/{station_id}", openapi_extra=lookup("station", "stations"))
 async def station(station_id: int, _: Viewer, db: Db) -> StationOut:
+    """A station, whole, with its DJs."""
     return await _out(db, await _station(db, station_id))
 
 
-@router.put("/{station_id}")
+@router.put(
+    "/{station_id}",
+    openapi_extra=big("change_station", "stations", "Change {station_id}", whole=True),
+)
 async def change(station_id: int, body: StationIn, _: Maker, request: Request, db: Db):
+    """Change a station. Its DJs take the details sent, on every station they host. A new name
+    or description paints a new cover. AI picks can't be changed.
+    \f
+    The station comes whole: what's left out goes back to how a new station has it. Mags sends
+    only what changes, laid over the station as it is (mags/tools.py)."""
     station = await _station(db, station_id, editing=True)
     # What its cover shows. Covers from before this was noted show the saved details.
     painted = station.art_for or painted_from(station.name, station.description)
@@ -532,8 +596,14 @@ async def change(station_id: int, body: StationIn, _: Maker, request: Request, d
     return await _out(db, station)
 
 
-@router.delete("/{station_id}", status_code=204)
+@router.delete(
+    "/{station_id}",
+    status_code=204,
+    openapi_extra=big("delete_station", "stations", "Delete {station_id}"),
+)
 async def delete(station_id: int, _: Maker, request: Request, db: Db) -> Response:
+    """Delete a station for good, with its own jingles. Its DJs stay, for other stations. A
+    line-up playing it carries on with a gap in its place. AI picks can't be deleted."""
     station = await _station(db, station_id, editing=True)
     if await get_pref(db, "default_station") == station.id:
         await set_pref(db, "default_station", None)
@@ -555,7 +625,10 @@ async def delete(station_id: int, _: Maker, request: Request, db: Db) -> Respons
     return Response(status_code=204)
 
 
-@router.post("/{station_id}/cover")
+@router.post(
+    "/{station_id}/cover",
+    openapi_extra=big("repaint_station", "stations", "Paint {station_id} a new cover"),
+)
 async def repaint(
     station_id: int, _: Maker, request: Request, db: Db, body: CoverIn | None = None
 ) -> StationOut:
@@ -571,7 +644,9 @@ async def repaint(
     return await _out(db, await _station(db, station_id))
 
 
-@router.post("/{station_id}/play")
+@router.post(
+    "/{station_id}/play", openapi_extra=big("play_station", "stations", "Put {station_id} on")
+)
 async def play(station_id: int, user: Player, request: Request, db: Db) -> StationOut:
     """Make the station fill the gaps between requests, from the next song on. Its first picks
     take a moment, so it opens with a song it has played before, if it has one."""

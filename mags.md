@@ -17,6 +17,7 @@ Asked for by Keith on 2026-12-16. Prototype canvas: <https://claude.ai/artifact/
 - The way in is D: the sidebar button opens a command bar, which is otherwise hidden. Ctrl K opens it from any page. The chat carries on across page changes and reloads.
 - No Claude Desktop or Claude Code access (MCP) for now.
 - Never on the kiosk.
+- One card per message (2026-12-17): every big change Mags wants from one message goes on a single card, with one Do it.
 
 ## Mags
 
@@ -51,7 +52,7 @@ As row D of the canvas.
 Every route is in one of four groups, marked on the route itself:
 
 - **Lookups** (reading users, the queue, line-ups, stations, plays, settings): run straight away.
-- **Small changes:** run straight away, with a receipt line in the chat ("Skipped September · Earth, Wind & Fire"). Transport (play, pause, skip, back), volume, voting, requesting and taking back, reordering the queue.
+- **Small changes:** run straight away, with a receipt line in the chat ("Skipped September · Earth, Wind & Fire"). Transport (play, pause, skip, back), volume, voting, requesting and taking back, reordering the queue, and putting steered music back to normal.
 - **Big changes:** everything else that changes something. Deletes, roles and passwords, settings, line-ups, stations and DJs, playlists, announcements, jingles, switching the source.
 - **Left out:** routes that make no sense in a chat or return audio or files. Photo and cover uploads, voice and hour previews, jingle drafts' audio, connecting Spotify, the kiosk's own routes, signing out, and changing your own password. For those Mags links to the right page.
 
@@ -60,9 +61,9 @@ A route nobody has marked is left out, so nothing new reaches Mags by accident.
 ### The OK card
 
 - GuildFM writes the card from the call Mags wants to make, not from Mags' words. It shows the route's own description, the names of what it touches (Sam Okafor, not user 14) and what would change. It ends with Do it and Cancel.
-- Do it runs exactly that call, at that moment, with the checks of that moment. Cancel drops it.
+- Do it runs exactly those calls, in order, at that moment, with the checks of that moment. If one is refused, the ones after it don't run, and the card says which went through. Cancel drops them all.
 - A card no longer applies once the chat moves on or after 10 minutes, so an old card can't be pressed later by mistake.
-- Several changes in one ask ("make it and put it in Office Day") come as one card each, in order.
+- Every big change from one message ("make it and put it in Office Day", or twenty songs for a new playlist) goes on one card, listed in order, with one Do it.
 
 ## How Mags knows GuildFM
 

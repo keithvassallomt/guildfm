@@ -16,7 +16,8 @@ export type Permission =
   | "control_playback"
   | "announce"
   | "manage_users"
-  | "change_settings";
+  | "change_settings"
+  | "ask_mags";
 
 export type User = {
   id: number;
@@ -353,6 +354,8 @@ export type SettingsValues = {
   /** The DJ takes listener messages to read out on air. */
   chat_listener_messages: boolean;
   chat_steer_people: number;
+  /** Mags, the station manager, for admins and curators. */
+  mags_on: boolean;
 };
 
 export type SettingsState = {
@@ -880,3 +883,62 @@ export type ListenerMessage = {
 export type ChatTry = { at: string; sender: string; text: string; why: "moderation" | "off topic" | "reply" };
 
 export type ListenerMessages = { messages: ListenerMessage[]; announcements: AskedAnnouncement[]; tries: ChatTry[] };
+
+/** Mags, the station manager: a change on a card, in GuildFM's words, waiting for an OK. */
+export type MagsCardItem = {
+  title: string;
+  /** What the change does, from the route's own description. */
+  about: string;
+  /** Deleting one thing, such as an account: Do it is red. */
+  danger: boolean;
+  /** Something new: what it's given. */
+  details: { label: string; value: string }[];
+  /** A change: each field before and after. */
+  changes: { label: string; before: string; after: string }[];
+  /** Once Do it has been pressed. */
+  outcome: { ok: boolean; problem: string | null } | null;
+};
+
+export type MagsCard = {
+  state: "waiting" | "done" | "partly" | "refused" | "cancelled" | "stale";
+  items: MagsCardItem[];
+};
+
+export type MagsMessage = {
+  id: number;
+  /** A receipt is a small change made straight away, such as a skip. */
+  kind: "me" | "mags" | "receipt" | "card";
+  at: string;
+  text: string;
+  card: MagsCard | null;
+};
+
+export type MagsThread = {
+  /** Turned on in Settings. Off, Ask Mags isn't shown. */
+  on: boolean;
+  /** From the first ask, for "Carry on" under the sidebar button. */
+  title: string;
+  /** What Mags is doing while it answers, such as "Looking at the queue". */
+  working: string | null;
+  messages: MagsMessage[];
+};
+
+/** After Do it: for each change on the card, what's shown this once and never kept, such as a
+ * new account's temporary password. */
+export type MagsDone = { thread: MagsThread; once: Record<string, string>[] };
+
+/** For admins on the Status page: a change Mags made, or tried to, in the last 30 days. */
+export type MagsChangeRecord = {
+  at: string;
+  /** Who asked, by their name at the time. */
+  who: string;
+  /** The message it came from. */
+  asked: string;
+  /** Straight away, or OK'd on a card. */
+  kind: "small" | "big";
+  title: string;
+  /** Such as "DELETE /api/users/14". */
+  call: string;
+  ok: boolean;
+  problem: string | null;
+};

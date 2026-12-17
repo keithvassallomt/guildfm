@@ -76,6 +76,7 @@ PHASES = [
     "lineup",  # Office Day put on
     "drafts",  # three jingles made for Friday Feeling, waiting to be kept or turned down
     "chat",  # Talk to the DJ on for everyone, with chats under way and announcements waiting
+    "mags",  # Mags on, with the readers' chats: a song asked for, and a new station on a card
     "takeover",  # someone has put the radio on from the Sonos app
     "monitor",  # monitor mode on
 ]
@@ -342,6 +343,57 @@ CHATS = [
                                       "driving in and out."),), send=True),
 ]  # fmt: skip
 
+
+@dataclass(frozen=True)
+class MagsAsk:
+    """Something asked of Mags, the station manager, and how Mags goes about it: the tools it
+    calls, one a step, then its answer. A request's track_id is the song's title in cast.py."""
+
+    who: str
+    text: str
+    steps: tuple[tuple[str, dict[str, Any]], ...]
+    answer: str
+
+
+FRIDAY_FUNK = {
+    "name": "Friday Funk",
+    "description": "70s funk and soul for Friday afternoons, deep cuts as well as the hits, "
+    "getting livelier towards five.",
+    "talk_every": 4,
+    "djs": [
+        {
+            "name": "Dez",
+            "personality": "Laid-back and warm, with a terrible pun for every occasion.",
+            "voice": "cedar",
+        }
+    ],
+}
+FRIDAY = (
+    "Make me a station for Friday afternoons: 70s funk and soul, with a laid-back DJ who loves "
+    "a bad pun."
+)
+FRIDAY_STEPS = (
+    ("open_area", {"area": "stations"}),
+    ("voices", {}),
+    ("create_station", {"body": FRIDAY_FUNK}),
+)
+FRIDAY_SAID = (
+    "Here's a first go: Friday Funk, with Dez on the Cedar voice talking every four songs. "
+    "Press Do it and I'll make it, or tell me what to change."
+)
+
+# The readers' chats with Mags, in order: an admin's and a curator's.
+MAGS = [
+    MagsAsk("hannah", "Put Lovely Day by Bill Withers on, please",
+            (("open_area", {"area": "queue"}), ("request", {"body": {"track_id": "Lovely Day"}})),
+            "Done. Lovely Day is in the queue, Hannah."),
+    MagsAsk("hannah", FRIDAY, FRIDAY_STEPS, FRIDAY_SAID),
+    MagsAsk("tom", "Can you put Le Freak on?",
+            (("open_area", {"area": "queue"}), ("request", {"body": {"track_id": "Le Freak"}})),
+            "Le Freak is in. Freak out, Tom."),
+    MagsAsk("tom", FRIDAY, FRIDAY_STEPS, FRIDAY_SAID),
+]  # fmt: skip
+
 SONG_REF = re.compile(r'\[(s\d+)\] "(.+?)" by')
 CARD_REF = re.compile(r'\[(c\d+)\] "(.+?)" by')
 
@@ -362,6 +414,7 @@ class DemoOpenAI(FakeOpenAI):
         }
         self._lines = itertools.cycle(LINES)
         self._titles = {title: song["name"] for title, song in names.items()}
+        self._ids = {title: song["id"] for title, song in names.items()}
         self.ideas = IDEAS
         self.heard = ["It's Friday Feeling!"]
 
@@ -392,7 +445,23 @@ class DemoOpenAI(FakeOpenAI):
         Image.new("RGB", (64, 64), (53, 43, 39)).save(picture, "WEBP")
         return picture.getvalue()
 
+    def _mags(self, body: dict) -> None:
+        """Mags' next step in a scripted chat, from the ask and how many tools it has called."""
+        items = body["input"]
+        last = max(i for i, item in enumerate(items) if item.get("role") == "user")
+        asked = next(a for a in MAGS if a.text == items[last]["content"])
+        done = sum(item.get("type") == "function_call_output" for item in items[last:])
+        if done >= len(asked.steps):
+            self.steps = [asked.answer]
+            return
+        name, arguments = asked.steps[done]
+        if name == "request":
+            arguments = {"body": {"track_id": self._ids[arguments["body"]["track_id"]]}}
+        self.steps = [[(name, arguments)]]
+
     def _answer(self, body: dict) -> httpx2.Response:
+        if any(tool.get("type") == "function" for tool in body.get("tools", [])):
+            self._mags(body)
         name = body.get("text", {}).get("format", {}).get("name")
         if name == "picks":
             asked = body["input"]
@@ -978,6 +1047,21 @@ async def chat(office: Office) -> None:
             await people[said.who].call("POST", f"/chat/announcements/{draft['id']}/send")
 
 
+async def mags(office: Office) -> None:
+    """Mags on, with the readers' chats: a song asked for and put on, and a new station waiting
+    on a card for their OK."""
+    people = office.people
+    await people["hannah"].call("PATCH", "/settings", {"mags_on": True})
+    for asked in MAGS:
+        await people[asked.who].call("POST", "/mags", {"text": asked.text})
+        for _ in range(150):
+            if (await people[asked.who].call("GET", "/mags"))["working"] is None:
+                break
+            await asyncio.sleep(0.1)
+        else:
+            raise TimeoutError(f"Mags didn't answer {asked.text!r} in time")
+
+
 async def enter(office: Office, phase: str) -> None:
     """Moves the office on to `phase`, from the one before it."""
     people = office.people
@@ -986,6 +1070,8 @@ async def enter(office: Office, phase: str) -> None:
         await until_queue(people["tom"], lambda q: bool(q["source"] and q["source"]["upcoming"]))
     elif phase == "chat":
         await chat(office)
+    elif phase == "mags":
+        await mags(office)
     elif phase == "drafts":
         station = office.stations["Friday Feeling"]
         for idea in IDEAS:

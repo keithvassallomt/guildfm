@@ -1,6 +1,6 @@
 ---
 title: Settings
-summary: The voting rules, Best Voted, what plays when the queue runs out, Talk to the DJ, the voice, the office location and the connections.
+summary: The voting rules, Best Voted, what plays when the queue runs out, Talk to the DJ, Mags, the voice, the office location and the connections.
 area: running
 order: 4
 needs: change_settings
@@ -47,6 +47,16 @@ Lets people chat with the DJ on air. See [Talking to the DJ](topic:talking-to-th
 The DJ answers in writing, so chats use OpenAI but no ElevenLabs credits. Listener messages and announcements the DJ reads out on air do use them.
 
 ![Talk to the DJ settings](shot:settings-chat)
+
+## Mags
+
+Mags, the station manager, does what curators and admins ask in their own words, with big changes waiting for their OK. See [Asking Mags](topic:asking-mags).
+
+- **Mags, the station manager**: on or off. Off to start with. Turning it off takes **Ask Mags** away straight away, and nothing waiting on a card can be done until it's back on.
+
+Mags answers in writing, so it uses OpenAI but no ElevenLabs credits. Each person can send 20 messages an hour.
+
+![Mags settings](shot:settings-mags)
 
 ## Kiosk
 

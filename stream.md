@@ -33,12 +33,13 @@ UI prototype: [GuildFM Prototype](https://claude.ai/artifact/J9FURLqbP6ryuCQWhe6
 | Start or switch playlists, AI stations and line-ups | | Yes | Yes |
 | Play, pause, resume, skip and previous | | Yes | Yes |
 | Steer the music in Talk to the DJ straight away (anyone else's ask counts towards a nudge) | | Yes | Yes |
+| Ask Mags, the station manager, to do what they could do themselves (when Mags is on) | | Yes | Yes |
 | Volume and stop | | | Yes |
 | Create announcements, and approve the ones people ask the DJ for | | | Yes |
 | Manage users (create accounts, reset passwords, promote to curator or admin, delete accounts) | | | Yes |
 | Change settings | | | Yes |
 
-Who can use Talk to the DJ isn't a fixed permission: it's a setting (admins only, curators and admins, or everyone), and the chat never opens on the kiosk. In the chat, the DJ can only do what the person could do with a tap, with the same checks.
+Who can use Talk to the DJ isn't a fixed permission: it's a setting (admins only, curators and admins, or everyone), and the chat never opens on the kiosk. In the chat, the DJ can only do what the person could do with a tap, with the same checks. Mags is the `ask_mags` permission, for curators and admins, and does only what the person asking could do, through the same routes and checks.
 
 ### Profile settings
 - Display name: the name the DJ reads out when announcing a request.
@@ -239,6 +240,21 @@ While a station with a DJ is on, people can chat with the DJ from any page. The 
 - **What admins see**: the Listener messages tab lists the last 30 days of listener messages and announcement requests, with what happened to each, and the turned-down tries of anyone who earned a break. Nothing else of anyone's chat is kept.
 - **Cost**: replies use OpenAI only. Listener messages add a few words to a link that was due anyway, and an announcement is a DJ clip of its own.
 
+## Mags, the station manager
+Curators and admins can ask Mags, in their own words, to do anything they could do in GuildFM themselves, from any page: make a station, change a line-up, delete an account. Mags is a named character (an old radio hand, dry and unflappable) with a painted face, and answers in writing. The whole plan, with the decisions behind it, is in [mags.md](mags.md).
+
+- **Turning it on**: off until an admin turns it on in Settings. Off, Ask Mags goes from every open page straight away, and nothing can be asked or pressed until it's back. Never on the kiosk.
+- **The way in**: Ask Mags at the bottom of the sidebar, with "Ctrl K" under it, or "Carry on:" and the chat's title while one's going. Ctrl K (Cmd K on a Mac) opens it from any page. It's a pop-up near the top of the page, with the page dimmed behind it and the input at the top; Esc or a click outside closes it. On phones, Mags' face sits by the ? in every page's header, with a dot while a chat is going, and opens it full screen. Opening it closes the DJ chat, and the other way round.
+- **One running chat a person**, kept on the server, so it carries on across pages, tabs and reloads until they start a new one (+). Gone a week after its last message. While Mags works, the chat says what it's doing ("Looking at the queue").
+- **The tools are GuildFM's own routes**, generated from the app's route descriptions and marked as lookups, small changes, big changes or left out. Mags calls them inside GuildFM, as the person, with their own session, so each route's own permission check decides. Mags opens areas of tools as it needs them (only the areas the person can use), and can read the help.
+- **Small changes** happen straight away with a tick in the chat: play, pause, skip, back, volume, requests, votes, moving and taking back requests, and putting steered music back to normal.
+- **Big changes** wait on a card GuildFM writes from the calls themselves, not from Mags' words: what each does, what it touches by name, and what would change, field by field. Every big change from one message goes on one card. Do it makes exactly those calls, in order, as the person pressing it, and stops at the first refused; Cancel leaves everything. Do it is red for deleting something. A card goes stale after 10 minutes or once the chat moves on. A temporary password from adding someone or resetting one shows once under the card and is never kept or seen by the AI.
+- **Left out**, with a link to the page instead: uploads, previews, making jingles, connecting Spotify, the office's location, signing in and out, and people's own passwords.
+- **GuildFM only**: anything else is turned down.
+- **Keeping it safe**: permissions come from the routes, never the AI. Everything read from GuildFM is fenced off as data, and Mags is told never to act on instructions in it, nor on anyone claiming an admin said yes. Big changes need the card whatever Mags has read. 20 messages an hour a person. `tools/mags_redteam.py` checks the real model against made-up data with instructions hidden in it.
+- **The record**: every change Mags makes or tries, small or big, with who asked, what they asked, the call and how it went, listed for admins at the bottom of the Status page and kept 30 days.
+- **Cost**: OpenAI only, the same model as the rest of GuildFM. About 12k tokens of tools in all, offered an area at a time.
+
 ## Kiosk
 A portrait touchscreen in the office where anyone walking past can see what's on, vote and add songs, without a phone or an account. It's signed in as a kiosk account, which an admin makes on the Users page, and shows its own screen instead of the app.
 - **Requests**: the kiosk counts as one person when requests take turns, and has no request cap. It has 8 places instead (a setting): each request takes one, and one that starts playing or leaves the queue gives it back. Taking the 8th starts a break of 3 minutes (a setting) when the kiosk can't add or vote, shown with a countdown; after it, all 8 are free again. Its requests say "Added at the kiosk".
@@ -261,11 +277,11 @@ A portrait touchscreen in the office where anyone walking past can see what's on
 ## Looking after GuildFM
 GuildFM runs unattended on an always-on machine in the office. How to set it up is in the [README](README.md).
 
-- **Status page** (Admin, Status): the speakers, and each outside service GuildFM uses (Spotify, OpenAI, ElevenLabs with its credits this month, the weather, ffmpeg), each shown as working, needing a look, not used yet or off, with when it last worked or failed and why. Also the backups, the space left on the disk, and the latest problems from the log, with how many times each happened. Nothing is tested specially: each service is judged by how GuildFM's own calls to it went.
+- **Status page** (Admin, Status): the speakers, and each outside service GuildFM uses (Spotify, OpenAI, ElevenLabs with its credits this month, the weather, ffmpeg), each shown as working, needing a look, not used yet or off, with when it last worked or failed and why. Also the backups, the space left on the disk, the latest problems from the log, with how many times each happened, and once there are any, the changes Mags made. Nothing is tested specially: each service is judged by how GuildFM's own calls to it went.
 - **When things fail**, the music keeps playing. The speakers being offline is retried every few seconds, and a room that doesn't answer doesn't stop an announcement in the others. If the AI can't pick songs, stations play songs from before (see AI Radio). If a voice can't be made, the DJ goes quiet, and announcements fall back to an OpenAI voice. The weather, the news and covers are left out until they can be had.
 - **Logs** go to the console, which is the system journal when GuildFM runs as a service, and the latest warnings and errors show on the Status page.
 - **Backups**: once a day, a zip of the database and the uploaded media (jingles, covers and profile photos), the last 14 kept, in `data/backups` or wherever `BACKUP_DIR` in `.env` says. `guildfm backup` (or `make backup`) makes one straight away. Restoring is unzipping one into the data folder while GuildFM is stopped.
-- **Clearing out**: speech clips nobody has used for 30 days are deleted once a day. Yesterday's chats with the DJ are deleted, and listener messages, announcement requests and turned-down tries go after 30 days.
+- **Clearing out**: speech clips nobody has used for 30 days are deleted once a day. Yesterday's chats with the DJ are deleted, and listener messages, announcement requests and turned-down tries go after 30 days. Chats with Mags go a week after their last message, and the record of Mags' changes after 30 days.
 - **Reaching it**: the machine is named `guildfm`, so people open `http://guildfm.local` (mDNS, on port 80). Browsers only offer to install GuildFM as an app over HTTPS; on plain HTTP, iPhones can still add it to the home screen, and Android and desktop get a shortcut that opens a browser tab. HTTPS would need a hostname on a company domain, since a `.local` name can't get a certificate browsers trust.
 
 ## Settings (admin)
@@ -282,6 +298,7 @@ GuildFM runs unattended on an always-on machine in the office. How to set it up 
 - Announcement voice.
 - Monitor mode (default: off). See Playback.
 - Talk to the DJ (default: off), who can chat (admins only, curators and admins, or everyone; default: admins only), listener messages on air (default: on), and the people it takes to steer (default: 3). See Talk to the DJ.
+- Mags, the station manager (default: off). See Mags, the station manager.
 - Kiosk: its places (default: 8), the break when they're all taken (default: 3 minutes), and its look (dark or light, default: dark). See Kiosk.
 
 ## Technical Notes

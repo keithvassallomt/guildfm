@@ -17,6 +17,7 @@ from guildfm.api.playlists import AlbumIn
 from guildfm.api.schemas import PersonOut, TrackOut
 from guildfm.auth import ActiveUser, require
 from guildfm.db import get_session
+from guildfm.mags.marks import lookup, small
 from guildfm.models import EntryState, PlaylistTrack, QueueEntry, Track, User, Vote
 from guildfm.permissions import Permission
 from guildfm.playlists import best_voted, current_source, tracks_of
@@ -218,17 +219,23 @@ async def waiting_entry(db: AsyncSession, entry_id: int) -> QueueEntry:
         return await actions.waiting_entry(db, entry_id)
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("queue", "queue"))
 async def queue(viewer: ActiveUser, request: Request, db: Db) -> QueueOut:
+    """The song playing and the requests waiting, in the order they'll play, with who asked
+    and the votes, then the songs coming up from the playlist or station after them."""
     return await view(db, viewer, engine(request))
 
 
 class RequestIn(BaseModel):
-    track_id: str = Field(pattern=r"^[A-Za-z0-9]{22}$")
+    track_id: str = Field(
+        pattern=r"^[A-Za-z0-9]{22}$", description="The song's Spotify id, from a search"
+    )
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, openapi_extra=small("request", "queue", "Requested {track_id}"))
 async def add(body: RequestIn, user: Requester, request: Request, db: Db) -> QueueOut:
+    """Request a song, in the name of the person asking. The request limits and the recently
+    played rule apply as they do in the app."""
     with refused_as_http():
         await actions.request_song(request.app.state, db, user, body.track_id)
     return await view(db, user, engine(request))
@@ -243,10 +250,11 @@ class FavouriteOut(BaseModel):
 FAVOURITES = 30
 
 
-@router.get("/favourites")
+@router.get("/favourites", openapi_extra=lookup("favourites", "queue"))
 async def favourites(_: Requester, db: Db) -> list[FavouriteOut]:
-    """The office's favourites, from Best Voted, most thumbs up first: the songs the kiosk offers
-    before anyone searches."""
+    """The office's favourites, from Best Voted, most thumbs up first.
+    \f
+    The songs the kiosk offers before anyone searches."""
     allow_explicit = await get_pref(db, "allow_explicit")
     songs = sorted(
         await tracks_of(db, (await best_voted(db)).id),
@@ -269,7 +277,11 @@ class AlbumQueuedOut(BaseModel):
     added: int  # songs added; any already in the queue are left where they are
 
 
-@router.post("/albums", status_code=201)
+@router.post(
+    "/albums",
+    status_code=201,
+    openapi_extra=small("request_album", "queue", "Requested the album {album_id}"),
+)
 async def add_album(body: AlbumIn, user: Curator, request: Request, db: Db) -> AlbumQueuedOut:
     """Every song on an album, in order, as the curator's requests. They don't count towards
     the request cap, and votes move them like any other request."""
@@ -279,10 +291,12 @@ async def add_album(body: AlbumIn, user: Curator, request: Request, db: Db) -> A
 
 
 class VoteIn(BaseModel):
-    value: Literal[-1, 0, 1]  # 0 takes your vote back
+    value: Literal[-1, 0, 1] = Field(
+        description="1 for a thumbs up, -1 for a thumbs down, 0 to take your vote back"
+    )
 
 
-@router.post("/{entry_id}/vote")
+@router.post("/{entry_id}/vote", openapi_extra=small("vote", "queue", "{value} on {entry_id}"))
 async def vote(entry_id: int, body: VoteIn, user: Voter, request: Request, db: Db) -> QueueOut:
     """A vote on a waiting request, or on the song that's playing. Enough thumbs down take a
     request out of the queue, but nothing stops the song that's playing: its votes are kept with
@@ -331,18 +345,23 @@ async def vote(entry_id: int, body: VoteIn, user: Voter, request: Request, db: D
     return await view(db, user, queue)
 
 
-@router.delete("/{entry_id}")
+@router.delete("/{entry_id}", openapi_extra=small("take_back", "queue", "Took {entry_id} out"))
 async def remove(entry_id: int, user: ActiveUser, request: Request, db: Db) -> QueueOut:
+    """Take a request out of the queue. Anyone can take back their own; curators and admins can
+    take out anyone's."""
     with refused_as_http():
         await actions.take_back(request.app.state, db, user, entry_id)
     return await view(db, user, engine(request))
 
 
 class MoveIn(BaseModel):
-    position: int = Field(ge=1)  # where in the waiting requests to put it, from 1
+    position: int = Field(ge=1, description="Where in the waiting requests to put it, from 1")
 
 
-@router.post("/{entry_id}/move")
+@router.post(
+    "/{entry_id}/move",
+    openapi_extra=small("move", "queue", "Moved {entry_id} to number {position}"),
+)
 async def move(entry_id: int, body: MoveIn, user: Curator, request: Request, db: Db) -> QueueOut:
     """Put a request at `position`, overriding the votes. It stays where it's put."""
     queue = engine(request)

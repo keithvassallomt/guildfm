@@ -311,6 +311,10 @@ class FakeOpenAI:
         self.dynamic = "Guildbert is dry. Debbie is loud, and laughs at her own jokes."
         # A DJ's new hook, as it writes them, in turn; then the last one again.
         self.hooks = ["Pigeons on the office window ledge."]
+        # Its steps in a conversation with tools, for Mags, in turn; then the last one again.
+        # Each is the tools it calls, as [(name, arguments)], or its answer.
+        self.steps: list[list[tuple[str, dict]] | str] = ["Righto."]
+        self.called = 0  # tool calls it has made, for their ids
         # Jingle descriptions it writes, in the generator, handed out in turn.
         self.ideas = [
             {"name": f"Idea {n}", "description": f"Bright sting number {n}.", "seconds": 6 + n}
@@ -325,6 +329,8 @@ class FakeOpenAI:
         self.asked.append(body)
         if self.down:
             return httpx2.Response(500, json={"error": {"message": "nope"}})
+        if any(tool.get("type") == "function" for tool in body.get("tools", [])):
+            return self._step(body)
         name = body.get("text", {}).get("format", {}).get("name")
         if name == "picks":
             picks = self.picks_in_turn.pop(0) if self.picks_in_turn else self.picks
@@ -370,6 +376,28 @@ class FakeOpenAI:
             "output_tokens": 300,
             "output_tokens_details": {"reasoning_tokens": 200},
         }
+        return httpx2.Response(200, json={"status": "completed", "output": output, "usage": usage})
+
+    def _step(self, body: dict) -> httpx2.Response:
+        """A step in a conversation with tools: calls, or an answer."""
+        step = self.steps.pop(0) if len(self.steps) > 1 else self.steps[0]
+        if body.get("tool_choice") == "none" and not isinstance(step, str):
+            step = "That's as far as I got."
+        output: list[dict] = [{"type": "reasoning", "id": "rs_1", "summary": []}]
+        if isinstance(step, str):
+            output.append({"type": "message", "content": [{"type": "output_text", "text": step}]})
+        for name, arguments in [] if isinstance(step, str) else step:
+            self.called += 1
+            output.append(
+                {
+                    "type": "function_call",
+                    "id": f"fc_{self.called}",
+                    "call_id": f"call_{self.called}",
+                    "name": name,
+                    "arguments": arguments if isinstance(arguments, str) else json.dumps(arguments),
+                }
+            )
+        usage = {"input_tokens": 900, "output_tokens": 100}
         return httpx2.Response(200, json={"status": "completed", "output": output, "usage": usage})
 
     def painted(self, number: int) -> bytes:

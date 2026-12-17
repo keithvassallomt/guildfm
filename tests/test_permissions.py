@@ -20,6 +20,7 @@ TABLE = [
     (Permission.ANNOUNCE, False, False, True),
     (Permission.MANAGE_USERS, False, False, True),
     (Permission.CHANGE_SETTINGS, False, False, True),
+    (Permission.ASK_MAGS, False, True, True),
 ]
 
 

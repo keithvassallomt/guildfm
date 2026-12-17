@@ -4,6 +4,7 @@ import type { Permission } from "../api";
 import { useAuth } from "../auth/AuthProvider";
 import { useWaitingAnnouncements } from "../chat/useWaitingAnnouncements";
 import { useVersion } from "../live/useVersion";
+import { AskMags } from "../mags/MagsButtons";
 import { SnowCap } from "../season/SnowCap";
 import { Icon, type IconName } from "./Icon";
 import { Logo } from "./Logo";
@@ -115,16 +116,15 @@ export function Navigation() {
           );
         })}
       </div>
-      {/* At the foot of the sidebar. On phones it's on Profile, keeping the tabs to five. */}
-      <NavLink
-        to="/help"
-        className={({ isActive }) =>
-          `${styles.link} ${styles.wideOnly} ${styles.help} ${isActive ? styles.active : ""}`
-        }
-      >
-        <Icon name="help" />
-        Help
-      </NavLink>
+      {/* At the foot of the sidebar. On phones Mags is a face in the page's header, and the help
+          is on Profile, keeping the tabs to five. */}
+      <div className={styles.foot}>
+        <AskMags />
+        <NavLink to="/help" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ""}`}>
+          <Icon name="help" />
+          Help
+        </NavLink>
+      </div>
       {version && <p className={`${styles.wideOnly} ${styles.version}`}>GuildFM {version}</p>}
     </nav>
   );

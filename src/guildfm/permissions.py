@@ -19,6 +19,7 @@ class Permission(StrEnum):
     ANNOUNCE = "announce"
     MANAGE_USERS = "manage_users"  # create accounts, reset passwords, change roles
     CHANGE_SETTINGS = "change_settings"
+    ASK_MAGS = "ask_mags"  # the station manager's chat, which acts with their own permissions
 
 
 _EVERYONE = {Permission.ADD_TRACKS, Permission.VOTE, Permission.REMOVE_OWN_TRACKS}
@@ -29,6 +30,7 @@ _CURATORS = _EVERYONE | {
     Permission.PLAN_LINEUPS,
     Permission.SWITCH_SOURCE,
     Permission.TRANSPORT,
+    Permission.ASK_MAGS,
 }
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

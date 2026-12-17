@@ -30,6 +30,7 @@ from guildfm.jingles import JinglePlayer
 from guildfm.listener import Listener
 from guildfm.live import LiveHub, live_socket
 from guildfm.logs import Recent, to_console
+from guildfm.mags.chat import Mags
 from guildfm.monitor import MonitorRelay, MonitorSystem
 from guildfm.office import Office, OfficeOnly
 from guildfm.opening import DayOpening
@@ -124,6 +125,7 @@ def create_app(
         await app.state.composer.recover()
         app.state.chat = DJChat(app.state, **clock)
         app.state.steering = Steering(app.state, **clock)
+        app.state.mags = Mags(app, **clock)
         app.state.housekeeping = Housekeeping(
             app.state.speech,
             settings.data_dir,
@@ -131,6 +133,7 @@ def create_app(
             app.state.composer,
             fresh_hooks=FreshHooks(app.state.sessionmaker, app.state.ai),
             chat=app.state.chat,
+            mags=app.state.mags,
         )
         app.state.announcer = Announcer(
             app.state.sessionmaker,
@@ -228,6 +231,7 @@ def create_app(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        await app.state.mags.close()
         await app.state.opening.close()
         await app.state.radio.close()
         await app.state.dj.close()

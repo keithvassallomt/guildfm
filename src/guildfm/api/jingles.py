@@ -18,6 +18,7 @@ from guildfm.auth import ActiveUser
 from guildfm.composer import LONGEST, MAX_PROMPT, ROUND, SHORTEST, Card, ComposerError, Owner
 from guildfm.db import get_session
 from guildfm.jingles import JingleError, add_jingle, forget
+from guildfm.mags.marks import big, lookup
 from guildfm.models import DraftStatus, Jingle, JingleDraft, JingleKind, Station, StationKind, User
 from guildfm.permissions import Permission, can
 
@@ -172,9 +173,10 @@ async def _allowed(db: AsyncSession, user: User, station_id: int | None) -> None
             raise HTTPException(409, "AI picks plays the system idents only.")
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("jingles", "jingles"))
 async def jingles(user: ActiveUser, db: Db, station_id: int | None = None) -> list[JingleOut]:
-    """The system idents, or with `station_id`, that station's station idents."""
+    """GuildFM's own jingles (the system idents, for admins), or with `station_id`, that
+    station's own."""
     await _allowed(db, user, station_id)
     rows = await db.scalars(
         select(Jingle).where(Jingle.station_id == station_id).order_by(Jingle.id)
@@ -312,8 +314,14 @@ async def leave_out(draft_id: int, user: ActiveUser, request: Request, db: Db) -
     return Response(status_code=204)
 
 
-@router.delete("/{jingle_id}", status_code=204)
+@router.delete(
+    "/{jingle_id}",
+    status_code=204,
+    openapi_extra=big("delete_jingle", "jingles", "Delete the jingle {jingle_id}"),
+)
 async def delete(jingle_id: int, request: Request, user: ActiveUser, db: Db) -> Response:
+    """Delete a jingle for good. GuildFM's own are for admins; a station's own for whoever
+    makes stations."""
     jingle = await db.get(Jingle, jingle_id)
     if jingle is None:
         raise HTTPException(404, "That jingle doesn't exist any more.")

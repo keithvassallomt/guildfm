@@ -15,6 +15,7 @@ from guildfm.api.stations import Look, NextHook
 from guildfm.auth import require
 from guildfm.db import get_session
 from guildfm.hooks import next_fresh
+from guildfm.mags.marks import big, lookup
 from guildfm.models import DJProfile, StandIn, Station, StationDJ, User
 from guildfm.permissions import Permission
 from guildfm.prefs import get_pref
@@ -45,7 +46,7 @@ class DJOut(BaseModel):
     stations: list[HostedOut]  # the stations they host, by name
 
 
-@router.get("")
+@router.get("", openapi_extra=lookup("djs", "stations"))
 async def djs(_: Maker, db: Db) -> list[DJOut]:
     """Every DJ, by name, with the stations each hosts."""
     hosts = (await db.scalars(select(DJProfile).order_by(func.lower(DJProfile.name)))).all()
@@ -95,7 +96,9 @@ class AvatarOut(BaseModel):
     art_url: str | None
 
 
-@router.post("/{dj_id}/avatar")
+@router.post(
+    "/{dj_id}/avatar", openapi_extra=big("repaint_dj", "stations", "Paint {dj_id} a new avatar")
+)
 async def repaint(
     dj_id: int, _: Maker, request: Request, db: Db, body: AvatarIn | None = None
 ) -> AvatarOut:

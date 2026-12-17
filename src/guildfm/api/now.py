@@ -14,6 +14,7 @@ from guildfm.api.schemas import PersonOut, TrackOut
 from guildfm.auth import ActiveUser
 from guildfm.db import get_session
 from guildfm.lineups import day_span, gap_station, minute_of
+from guildfm.mags.marks import lookup
 from guildfm.models import (
     EntryState,
     Lineup,
@@ -100,8 +101,11 @@ def _when(epoch: float) -> datetime:
     return datetime.fromtimestamp(epoch, UTC)
 
 
-@router.get("/now")
+@router.get("/now", openapi_extra=lookup("sources", "playback"))
 async def now(_: ActiveUser, request: Request, db: Db) -> NowOut:
+    """What fills the gaps between requests: every playlist, station and line-up, which one is
+    on and which the song playing came from, whether it's requests only, and today's line-up
+    day."""
     source = await current_source(db)
     lineup_on = source.lineup_id if source else None
     playing = await in_state(db, EntryState.PLAYING)
@@ -215,7 +219,7 @@ async def now(_: ActiveUser, request: Request, db: Db) -> NowOut:
     )
 
 
-@router.get("/history")
+@router.get("/history", openapi_extra=lookup("todays_plays", "playback"))
 async def history(
     viewer: ActiveUser,
     request: Request,
@@ -223,7 +227,8 @@ async def history(
     before: int | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> HistoryOut:
-    """Today's plays, newest first, a page at a time."""
+    """Today's plays, newest first, a page at a time: who asked for each, where it came from
+    and its votes. For earlier ones, `before` is the last play's id."""
     since = await request.app.state.schedule.day_start()
     query = (
         select(Play)

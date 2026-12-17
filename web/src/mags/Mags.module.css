@@ -1,0 +1,662 @@
+/* Mags, the station manager. Phones: the whole screen, the input at the top. Computers: a pop-up
+   near the top of the page with the page dimmed behind it. */
+
+.bar {
+  /* What sits on the chat's background: cards and the note at the top. */
+  --well: var(--surface);
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.bar::backdrop {
+  background: rgba(10, 6, 4, 0.6);
+}
+
+.inside {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.top {
+  flex: 0 0 64px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+}
+
+.fieldFace {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  /* 16px, or phones zoom in on it. */
+  font-size: 16px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.send {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.iconButton {
+  flex: 0 0 var(--touch);
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--text-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.esc {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.esc:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+/* Newest at the bottom, and it stays there as lines arrive. */
+.thread {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0 16px;
+}
+
+.lines {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acting {
+  margin: 0 0 4px;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.fine {
+  margin: 0;
+  align-self: center;
+  max-width: 340px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+
+.mine {
+  margin: 0;
+  align-self: flex-end;
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.from {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  max-width: 88%;
+}
+
+.face {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.theirs {
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-raised);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.theirs p,
+.theirs ul,
+.theirs ol {
+  margin: 0;
+}
+
+.theirs ul,
+.theirs ol {
+  padding-left: 20px;
+}
+
+.theirs > * + * {
+  margin-top: 8px;
+}
+
+.receipt {
+  margin: 0 0 0 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.receipt svg {
+  flex: 0 0 auto;
+  color: var(--warn);
+}
+
+.working {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: dot 1.2s infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span {
+    animation: none;
+  }
+}
+
+.error {
+  margin: 0;
+  color: var(--hot-text);
+  font-size: 14px;
+}
+
+/* The OK card, in GuildFM's plain voice. */
+.card {
+  margin-left: 38px;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: var(--well);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.needs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item + .item {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.itemTitle {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.about {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldRow {
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fieldRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.fieldRow dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fieldRow dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.fieldRow .was {
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.changed {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ok,
+.no {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ok svg,
+.no svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.ok {
+  color: var(--warn);
+}
+
+.no {
+  color: var(--hot-text);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.doIt,
+.cancel {
+  height: var(--touch);
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doIt {
+  border: 0;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.doIt:hover:not(:disabled) {
+  background: var(--accent-fill-hover);
+}
+
+.danger,
+.danger:hover:not(:disabled) {
+  background: var(--hot);
+}
+
+.cancel {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.cancel:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.doIt:disabled,
+.cancel:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ended {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Shown once and never kept, such as a temporary password. */
+.once {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.onceLabel {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.onceValue {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+.onceHint {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.footer {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.kbd {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* Ask Mags at the foot of the sidebar. */
+.ask {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--warn);
+  background: var(--warn-soft);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask:hover {
+  background: rgba(245, 196, 81, 0.22);
+}
+
+.askFace {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.askText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.askSub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mags' face in a page's header on phones. */
+.headerFace {
+  position: relative;
+  flex: 0 0 var(--touch);
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--warn);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.headerFace img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* A chat is going. */
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+@media (min-width: 768px) {
+  .bar {
+    --well: var(--bg);
+    width: 680px;
+    max-width: calc(100% - 48px);
+    height: auto;
+    max-height: calc(100dvh - 96px);
+    margin: 48px auto auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+  }
+
+  .inside {
+    height: auto;
+    max-height: calc(100dvh - 96px);
+  }
+
+  .top {
+    padding: 0 12px 0 16px;
+    gap: 8px;
+    background: transparent;
+  }
+
+  .field {
+    height: 64px;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .fieldFace {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+  }
+
+  .input {
+    font-size: 17px;
+  }
+
+  .thread {
+    flex: 0 1 auto;
+    max-height: 560px;
+  }
+
+  .headerFace {
+    display: none;
+  }
+}

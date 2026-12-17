@@ -1,10 +1,13 @@
 """OpenAI's text models, through the Responses API: song picks and DJ lines as JSON that fits a
-schema, and plain text, optionally with a web search, for the music news. Also its image model,
-for stations' covers, and its moderation model, for what people say to the DJ."""
+schema, plain text, optionally with a web search, for the music news, and a conversation with
+tools, for Mags. Also its image model, for stations' covers, and its moderation model, for what
+people say to the DJ."""
 
 import base64
 import json
-from dataclasses import dataclass
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx2
@@ -36,6 +39,25 @@ class Usage:
         self.output += usage.get("output_tokens") or 0
 
 
+@dataclass(frozen=True)
+class ToolCall:
+    """A tool the AI asked to call, part way through a conversation."""
+
+    id: str  # the call's id, which its answer goes back with
+    name: str
+    arguments: dict[str, Any] | None  # None when what it sent wasn't a JSON object
+
+
+@dataclass
+class Exchange:
+    """What came of one message in a conversation with tools."""
+
+    text: str  # the AI's answer; empty if it ran out of time before giving one
+    items: list[dict[str, Any]] = field(default_factory=list)  # everything added, in order
+    steps: int = 0  # asks of the AI, tool calls and all
+    stopped: str | None = None  # "steps" or "time", when it was cut off
+
+
 class AIClient:
     def __init__(
         self,
@@ -59,19 +81,75 @@ class AIClient:
         await self._http.aclose()
 
     async def _ask(self, body: dict[str, Any], usage: Usage | None = None) -> str:
+        output = await self._respond(body, usage)
+        text = _text(output)
+        if text is None:
+            raise AIError("OpenAI didn't give an answer.")
+        return text
+
+    async def _respond(
+        self, body: dict[str, Any], usage: Usage | None = None, **options: Any
+    ) -> list[dict[str, Any]]:
+        """The output items of one answer: reasoning, searches, tool calls and the message."""
         body = {"model": self._model, **body}
         if self._effort:
             body["reasoning"] = {"effort": self._effort}
-        answer = (await self._post(API, body)).json()
+        answer = (await self._post(API, body, **options)).json()
         if usage is not None:
             usage.add(answer.get("usage") or {})
-        # The answer is the message among the output items; others are reasoning and searches.
-        for item in answer.get("output", []):
-            if item.get("type") == "message":
-                for part in item.get("content", []):
-                    if part.get("type") == "output_text":
-                        return part["text"]
-        raise AIError("OpenAI didn't give an answer.")
+        return answer.get("output", [])
+
+    async def converse(
+        self,
+        instructions: str,
+        conversation: list[dict[str, Any]],
+        tools: Callable[[], list[dict[str, Any]]],
+        run: Callable[[ToolCall], Awaitable[str]],
+        *,
+        steps: int = 8,
+        seconds: float = 90,
+        usage: Usage | None = None,
+    ) -> Exchange:
+        """The AI's answer to the last of `conversation` (input items, oldest first), calling
+        tools on the way: `run` carries out each call and says how it went. `tools` gives the
+        tools on offer, asked again at every step, so a call can offer more. It asks the AI at
+        most `steps` times, and starts no new ask after `seconds`. Cut off by the steps, it asks
+        once more with the tools out of reach, for an answer that says how far it got."""
+        deadline = time.monotonic() + seconds
+        items: list[dict[str, Any]] = []
+        for step in range(1, steps + 1):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return Exchange("", items, step - 1, stopped="time")
+            output = await self._respond(
+                {"instructions": instructions, "input": conversation + items, "tools": tools()},
+                usage,
+                timeout=min(left, 90),
+            )
+            items.extend(output)
+            calls = [item for item in output if item.get("type") == "function_call"]
+            if not calls:
+                return Exchange(_text(output) or "", items, step)
+            for call in calls:
+                answer = await run(ToolCall(call["call_id"], call["name"], _arguments(call)))
+                items.append(
+                    {"type": "function_call_output", "call_id": call["call_id"], "output": answer}
+                )
+        left = deadline - time.monotonic()
+        if left <= 0:
+            return Exchange("", items, steps, stopped="time")
+        output = await self._respond(
+            {
+                "instructions": instructions,
+                "input": conversation + items,
+                "tools": tools(),
+                "tool_choice": "none",
+            },
+            usage,
+            timeout=min(left, 90),
+        )
+        items.extend(output)
+        return Exchange(_text(output) or "", items, steps + 1, stopped="steps")
 
     async def json(
         self,
@@ -147,6 +225,25 @@ class AIClient:
         if web_search:
             body["tools"] = [{"type": "web_search", "search_context_size": "low"}]
         return await self._ask(body)
+
+
+def _text(output: list[dict[str, Any]]) -> str | None:
+    """The message among an answer's output items; the others are reasoning, searches and tool
+    calls."""
+    for item in output:
+        if item.get("type") == "message":
+            for part in item.get("content", []):
+                if part.get("type") == "output_text":
+                    return part["text"]
+    return None
+
+
+def _arguments(call: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        arguments = json.loads(call.get("arguments") or "{}")
+    except ValueError:
+        return None
+    return arguments if isinstance(arguments, dict) else None
 
 
 def object_schema(**properties: dict[str, Any]) -> dict[str, Any]:

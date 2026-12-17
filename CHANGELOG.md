@@ -7,6 +7,20 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Mags, the station manager: curators and admins can ask Mags, in their own words, to do
+  anything they could do in GuildFM themselves, such as "make me a station for Friday
+  afternoons", "change Office Day so it ends at six" or "delete Sam's account". **Ask Mags**
+  is at the bottom of the sidebar, or press **Ctrl K** (**⌘ K** on a Mac) on any page; on
+  phones, tap Mags' face at the top of the page. Small changes, such as a request or a skip,
+  happen straight away. Big ones wait on a card that says exactly what would change, until
+  you press **Do it**. Mags can only do what your own account can, and the chat stays until
+  you start a new one. Off to start with: an admin turns it on in **Settings**, under
+  **Mags**.
+- The **Status** page lists every change Mags made in the last 30 days: who asked, what for,
+  and how it went.
+
 ### Fixed
 
 - When the browser won't play a voice preview, such as **Hear** on a DJ or **Preview** on an

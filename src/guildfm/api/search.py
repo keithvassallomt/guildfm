@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from guildfm.api.schemas import TrackOut
 from guildfm.auth import require
 from guildfm.db import get_session
+from guildfm.mags.marks import lookup
 from guildfm.models import QueueEntry, User
 from guildfm.permissions import Permission
 from guildfm.prefs import get_pref
@@ -57,7 +58,7 @@ class SearchOut(BaseModel):
     next_offset: int | None
 
 
-@router.get("/search")
+@router.get("/search", openapi_extra=lookup("search", "queue"))
 async def search(
     _: Searcher,
     request: Request,
@@ -67,8 +68,10 @@ async def search(
     offset: Annotated[int, Query(ge=0, le=900)] = 0,
     albums: bool = False,
 ) -> SearchOut:
-    """Tracks for `q`, optionally only by `artist`. Artists are suggested on the first page,
-    and albums too with `albums`, for adding to a playlist."""
+    """Songs on Spotify for `q`, optionally only by `artist`, a page at a time from `offset`.
+    Artists are suggested on the first page, and albums too with `albums`. Each song says
+    whether it's already in the queue and when it last played. Each search spends some of
+    GuildFM's daily Spotify allowance, so search for what you need rather than browsing."""
     query, artist = q.strip(), (artist or "").strip() or None
     if not query and not artist:
         raise HTTPException(422, "Type something to search for.")

@@ -65,7 +65,8 @@
 }
 
 .wideOnly,
-.long {
+.long,
+.foot {
   display: none;
 }
 
@@ -128,8 +129,12 @@
     color: var(--accent);
   }
 
-  .help {
+  /* Ask Mags and the help, at the foot of the sidebar. */
+  .foot {
     margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
   /* The version GuildFM is running, small and centred at the very foot. */

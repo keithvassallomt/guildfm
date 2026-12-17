@@ -790,3 +790,60 @@ class AnnouncementRequest(Base):
     clip: Mapped[str | None] = mapped_column(String(200), default=None)  # once it's voiced
     read_by: Mapped[str] = mapped_column(String(100), default="")  # the DJ, or the announcer
     read_at: Mapped[float | None] = mapped_column(default=None)
+
+
+class MagsChat(Base):
+    """Someone's running chat with Mags, the station manager (mags/): one a person, carrying on
+    across pages and reloads until they start a new one, and gone a week after its last
+    message."""
+
+    __tablename__ = "mags_chats"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(80), default="")  # from the first ask
+    started_at: Mapped[float]
+    last_at: Mapped[float]
+
+
+class MagsMessage(Base):
+    """A line in a chat with Mags: theirs ("me"), Mags' answer ("mags"), a receipt for a small
+    change ("receipt"), or a card of big changes waiting for their OK ("card")."""
+
+    __tablename__ = "mags_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chat_id: Mapped[int] = mapped_column(
+        ForeignKey("mags_chats.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[float]
+    kind: Mapped[str] = mapped_column(String(8))
+    text: Mapped[str] = mapped_column(String(4000), default="")
+    # For Mags' answers: the AI's tool calls and their answers on the way, so the next message
+    # carries on from them.
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    # For a card: its state and its changes, each as GuildFM shows it and the call it makes
+    # (mags/cards.py).
+    card: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+
+
+class MagsChange(Base):
+    """A change Mags made, small or big, for admins on the Status page: who asked and what, what
+    ran and how it went. Kept 30 days, whether or not the chat it came from is."""
+
+    __tablename__ = "mags_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[float] = mapped_column(index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), default=None
+    )
+    who: Mapped[str] = mapped_column(String(80))  # their name at the time
+    asked: Mapped[str] = mapped_column(String(300), default="")  # the message it came from
+    kind: Mapped[str] = mapped_column(String(5))  # "small", straight away, or "big", on a card
+    title: Mapped[str] = mapped_column(String(300))  # in GuildFM's words
+    call: Mapped[str] = mapped_column(String(300), default="")  # such as "DELETE /api/users/14"
+    ok: Mapped[bool]
+    problem: Mapped[str | None] = mapped_column(String(500), default=None)  # why not
