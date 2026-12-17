@@ -42,7 +42,7 @@ From Stage 14 on, any change people can see also updates its help topics and tak
 - [x] Stage 30: DJ avatars
 - [x] Stage 31: Talk to the DJ
 - [x] Stage 32: Dropped songs
-- [ ] Stage 33: Mags
+- [x] Stage 33: Mags
 
 ## Stage 0: Feasibility and design
 - [x] Prove a chosen Spotify track can be queued and played on the office Sonos speakers
@@ -564,6 +564,6 @@ Goal: admins and curators can ask Mags, the station manager, in plain words to d
 - [x] Settings: a Mags section, on or off (off to start with). Built 2026-12-17 as the `mags_on` setting: Mags' chat says whether it's on, so Ask Mags, the phone face and Ctrl K only show while it is, and saving the switch tells every open page. Off, the chat is kept for when it's back, but asking or pressing a card gets "Mags is off. An admin can turn Mags on in Settings."
 - [x] Tests, stream.md (a Mags section and the permissions table), the help (a Mags topic, pointers from the Admin topics) and its screenshots, the changelog. Done 2026-12-17: 812 tests pass. The help's new topic is Asking Mags, with pointers from the Admin page, Settings and Status topics; its 15 shots come from a new "mags" phase of the demo office, where Hannah and Tom each ask for a song and a new station, scripted in the demo's OpenAI as the DJ's chats are. The station's card showed a new DJ only by name, so a new DJ now reads with their voice and personality. Two later shots (now-takeover, monitor-bar) were taken again, as they now show Ask Mags and the two requests. The Status page's Mags section only shows once there's something in it
 - [x] What's new, with the release (0.5.0, 2026-12-17)
-- [ ] Deploy to office box
+- [x] Deploy to office box. 0.5.0, on 2026-12-17, with a What's new note; Mags left off for an admin to turn on
 
 Done when: at the office, an admin asks Mags to make a station, put it in a line-up and delete an account, OKs each on a card and sees each change on its page; a curator asking for an admin's job gets a polite no; and the chat is still there after a reload.
