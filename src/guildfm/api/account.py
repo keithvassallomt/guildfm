@@ -24,7 +24,7 @@ from guildfm.db import get_session
 from guildfm.mags.marks import big, lookup
 from guildfm.models import AVATARS, Role, User
 from guildfm.names import name_problem
-from guildfm.news import unseen
+from guildfm.news import again, unseen
 from guildfm.permissions import ROLE_PERMISSIONS, Permission
 
 router = APIRouter()
@@ -108,6 +108,14 @@ async def news(user: ActiveUser) -> NewsOut:
     """What's new since they last looked. Asked each time GuildFM is opened or come back to, so
     a page left open across an update still shows it."""
     return NewsOut(notes=[NoteOut(**note) for note in unseen(user.news_seen)])
+
+
+@router.get("/me/news/again")
+async def news_again(user: ActiveUser) -> NewsOut:
+    """What's new in the version running, to see again from the version at the foot of the
+    sidebar: none if it came without a note, or one with nothing for them."""
+    notes = again(ROLE_PERMISSIONS[user.role])
+    return NewsOut(notes=[NoteOut(**note) for note in notes])
 
 
 @router.post("/me/news")

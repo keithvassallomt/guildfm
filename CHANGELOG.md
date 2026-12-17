@@ -20,6 +20,9 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   **Mags**.
 - The **Status** page lists every change Mags made in the last 30 days: who asked, what for,
   and how it went.
+- Missed the "What's new" note? On a computer, click the version number at the bottom of the
+  sidebar to see this version's note again. It's only a link when this version came with a
+  note.
 
 ### Fixed
 

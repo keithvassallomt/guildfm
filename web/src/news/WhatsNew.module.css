@@ -44,3 +44,19 @@
 .note a {
   color: var(--accent);
 }
+
+/* The version at the foot of the sidebar, when it has a note to see again. */
+.again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.again:hover {
+  color: var(--text);
+}

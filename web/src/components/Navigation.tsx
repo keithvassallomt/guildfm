@@ -5,6 +5,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useWaitingAnnouncements } from "../chat/useWaitingAnnouncements";
 import { useVersion } from "../live/useVersion";
 import { AskMags } from "../mags/MagsButtons";
+import { VersionNote } from "../news/WhatsNew";
 import { SnowCap } from "../season/SnowCap";
 import { Icon, type IconName } from "./Icon";
 import { Logo } from "./Logo";
@@ -125,7 +126,7 @@ export function Navigation() {
           Help
         </NavLink>
       </div>
-      {version && <p className={`${styles.wideOnly} ${styles.version}`}>GuildFM {version}</p>}
+      {version && wide && <VersionNote version={version} className={`${styles.wideOnly} ${styles.version}`} />}
     </nav>
   );
 }

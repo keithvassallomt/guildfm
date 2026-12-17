@@ -6,9 +6,11 @@ A version with something to tell has a Markdown file in whats_new named for it, 
 is only for people who can x, and `[words](topic:id)` links to the help.
 """
 
+from collections.abc import Collection
 from pathlib import Path
 
 from guildfm import __version__
+from guildfm.readable import Size, readable
 
 FOLDER = Path(__file__).parent / "whats_new"
 LATEST = 3  # someone away for a while hears about the last few versions, not every one
@@ -29,3 +31,20 @@ def unseen(seen: str, running: str | None = None, folder: Path | None = None) ->
             found.append((version, {"version": path.stem, "text": path.read_text()}))
     found.sort(key=lambda each: each[0], reverse=True)
     return [note for _, note in found[:LATEST]]
+
+
+def again(
+    permissions: Collection[str],
+    size: Size = "desktop",
+    running: str | None = None,
+    folder: Path | None = None,
+) -> list[dict]:
+    """The note for the version running, to see again: none if it came without one, or with
+    nothing for someone with `permissions` on a `size` of screen."""
+    path = (folder or FOLDER) / f"{running or __version__}.md"
+    if not path.exists():
+        return []
+    text = path.read_text()
+    if not "".join(readable(text, permissions, size)).strip():
+        return []
+    return [{"version": path.stem, "text": text}]

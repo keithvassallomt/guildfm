@@ -251,3 +251,27 @@ def test_whats_new_is_there_until_its_seen(client: TestClient, settings, tmp_pat
     assert client.get("/api/me/news").json()["notes"] == notes  # until it's seen
     client.post("/api/me/news").raise_for_status()
     assert client.get("/api/me/news").json() == {"notes": []}
+
+
+def test_this_versions_note_can_be_seen_again(client: TestClient, tmp_path, monkeypatch):
+    monkeypatch.setattr(news, "FOLDER", tmp_path)
+    register(client, "dan")
+    # No note for the version running: nothing to see again.
+    assert client.get("/api/me/news/again").json() == {"notes": []}
+
+    (tmp_path / f"{__version__}.md").write_text("## Vote on what's playing")
+    client.post("/api/me/news").raise_for_status()
+    assert client.get("/api/me/news").json() == {"notes": []}
+    assert client.get("/api/me/news/again").json()["notes"] == [
+        {"version": __version__, "text": "## Vote on what's playing"}
+    ]
+
+
+def test_a_note_with_nothing_for_them_isnt_offered_again(tmp_path) -> None:
+    (tmp_path / "0.2.0.md").write_text("::: needs change_settings\nNew settings.\n:::\n")
+    assert news.again({"vote"}, running="0.2.0", folder=tmp_path) == []
+    assert news.again({"change_settings"}, running="0.2.0", folder=tmp_path) != []
+    # The version shows at the foot of the sidebar, so on computers.
+    (tmp_path / "0.2.1.md").write_text("::: phone\nTap the new button.\n:::\n")
+    assert news.again({"vote"}, running="0.2.1", folder=tmp_path) == []
+    assert news.again({"vote"}, "phone", running="0.2.1", folder=tmp_path) != []
