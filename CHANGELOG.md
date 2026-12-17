@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- When the browser won't play a voice preview, such as **Hear** on a DJ or **Preview** on an
+  announcement, it now says "Couldn't play that here." instead of "Couldn't reach GuildFM.
+  Check you're on the office network.", which sent people looking for a network problem
+  that wasn't there. Pressing **Stop** just as one starts no longer shows an error either.
+- **Listen** on a jingle in **Preview an hour** says "Couldn't play that here." when the
+  browser won't play it, rather than going back to **Listen** as if nothing had happened.
+
 ## [0.4.11] - 2026-12-17
 
 ### Fixed

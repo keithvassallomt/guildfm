@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiAudio, errorText } from "../api";
+import { ApiError, apiAudio, errorText } from "../api";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import styles from "./PreviewButton.module.css";
@@ -37,9 +37,14 @@ export function usePreview() {
         audio.current = new Audio(url.current);
         audio.current.onended = stop;
         setStatus("playing");
-        await audio.current.play();
+        // GuildFM sent the sound, so a refusal here is the browser's, not the network's.
+        await audio.current.play().catch(() => {
+          throw new ApiError(0, "Couldn't play that here.");
+        });
       } catch (error) {
-        if (mine === latest.current) stop();
+        // Stopped, or another preview started, while this one was on its way: nothing to say.
+        if (mine !== latest.current) return;
+        stop();
         throw error;
       }
     },

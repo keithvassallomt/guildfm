@@ -179,6 +179,7 @@ function DJLine({ script, label, voice }: LineProps) {
 /** A jingle in the hour, to listen to here. */
 function JingleLine({ jingle }: { jingle: Jingle }) {
   const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
 
   const stop = useCallback(() => {
@@ -193,10 +194,17 @@ function JingleLine({ jingle }: { jingle: Jingle }) {
       stop();
       return;
     }
-    audio.current = new Audio(jingle.url);
-    audio.current.onended = stop;
+    setError(null);
+    const player = new Audio(jingle.url);
+    audio.current = player;
+    player.onended = stop;
     setPlaying(true);
-    audio.current.play().catch(stop);
+    player.play().catch(() => {
+      // Stopped while it was starting: nothing went wrong.
+      if (audio.current !== player) return;
+      stop();
+      setError("Couldn't play that here.");
+    });
   };
 
   return (
@@ -214,6 +222,7 @@ function JingleLine({ jingle }: { jingle: Jingle }) {
           {playing ? "Stop" : "Listen"}
         </Button>
       </div>
+      <FormError message={error} />
     </div>
   );
 }
