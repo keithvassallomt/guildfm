@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-17
+
 ### Fixed
 
 - Searching no longer stops until the next morning after someone looks through an artist's
