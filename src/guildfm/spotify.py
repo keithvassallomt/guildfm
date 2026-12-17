@@ -31,8 +31,11 @@ API = "https://api.spotify.com/v1"
 ACCOUNTS = "https://accounts.spotify.com"
 SCOPES = "playlist-read-private playlist-read-collaborative"
 PAGE = 10  # the most results a development-mode app may ask for at once
-SEARCH_KEPT_SECONDS = 10 * 60  # how long a page of search results is reused
-SEARCHES_KEPT = 500  # pages of search results kept at once
+DAY = 24 * 60 * 60
+# Spotify counts a Personal app's calls over a day, and stops answering once its quota (not
+# published) is spent, so a search is reused all day rather than asked again.
+SEARCH_KEPT_SECONDS = DAY
+SEARCHES_KEPT = 1000  # pages of search results kept at once
 WAIT_UNSAID = 30  # seconds to hold off when Spotify says it's busy without saying how long
 SHORT_WAIT = 2 * 60  # a pause shorter than this is given in seconds, not as a time of day
 IMPORT_PAGE = 50  # playlist items Spotify returns at once
@@ -138,6 +141,57 @@ def _album(item: dict[str, Any]) -> SpotifyAlbum:
     )
 
 
+@dataclass(frozen=True)
+class _Found:
+    track: SpotifyTrack
+    by: tuple[str, ...]  # its artists' names, casefolded, for keeping one artist's songs
+    playable: bool
+
+
+@dataclass(frozen=True)
+class _Page:
+    """A page of Spotify's search results: only what GuildFM uses, as it's kept for a day."""
+
+    tracks: list[_Found]
+    artists: list[SpotifyArtist]
+    albums: list[SpotifyAlbum]
+    more: bool  # Spotify has more tracks after these
+
+
+def _page(result: dict[str, Any]) -> _Page:
+    return _Page(
+        tracks=[
+            _Found(
+                track=_track(item),
+                by=tuple(artist["name"].casefold() for artist in item["artists"]),
+                playable=item.get("is_playable", True),
+            )
+            for item in result["tracks"]["items"]
+            if item
+        ],
+        artists=[_artist(item) for item in result.get("artists", {}).get("items", []) if item],
+        albums=[_album(item) for item in result.get("albums", {}).get("items", []) if item],
+        more=result["tracks"].get("next") is not None,
+    )
+
+
+def _reason(response: httpx2.Response) -> str:
+    """Why Spotify turned a call away, as far as it said: QUOTA_EXCEEDED when the day's
+    quota is spent."""
+    try:
+        body = response.json()
+    except ValueError:
+        return "no reason given"
+    if not isinstance(body, dict):
+        return "no reason given"
+    error = body.get("error")
+    if isinstance(error, str):  # the accounts service's way
+        return error
+    error = error if isinstance(error, dict) else {}
+    said = error.get("reason") or body.get("reason") or error.get("message")
+    return str(said or "no reason given")
+
+
 class SpotifyClient:
     def __init__(
         self,
@@ -159,8 +213,9 @@ class SpotifyClient:
         # then, since asking again while paused can make Spotify pause GuildFM for longer.
         self.paused_until = 0.0
         self.zone = ZoneInfo("UTC")  # the office's, set by the app, for saying until when
-        self._calls: deque[float] = deque()  # when each call in the last minute was made
-        self._searches: dict[tuple[str, str, int], tuple[float, dict[str, Any]]] = {}
+        self._started = clock()
+        self._calls: deque[float] = deque()  # when each call in the last day was made
+        self._searches: dict[tuple[str, str, int], tuple[float, _Page]] = {}
         # "Connect Spotify" links handed out, waiting for Spotify to send people back.
         self._states: dict[str, float] = {}
         self.health = Health()
@@ -199,20 +254,32 @@ class SpotifyClient:
         self.not_paused()
         now = self._clock()
         self._calls.append(now)
-        while self._calls[0] < now - 60:
+        while self._calls[0] < now - DAY:
             self._calls.popleft()
 
     def _rate_limited(self, response: httpx2.Response) -> SpotifyBusy:
-        """Spotify said to slow down: pause for as long as it asked."""
+        """Spotify said to slow down: pause for as long as it asked.
+
+        The log says why, and how many calls GuildFM made in the 24 hours that end when the
+        pause does. A spent daily quota is paused until a day after its first call, so that
+        count is what the quota allowed."""
         try:
             wait = max(1, int(response.headers["Retry-After"]))
         except KeyError, ValueError:
             wait = WAIT_UNSAID
-        self.paused_until = max(self.paused_until, self._clock() + wait)
+        now = self._clock()
+        self.paused_until = max(self.paused_until, now + wait)
+        since = max(now + wait - DAY, self._started)
+        started = ", when GuildFM started" if since == self._started else ""
         log.warning(
-            "Spotify asked GuildFM to wait %s seconds, after %s calls in the last minute",
+            "Spotify asked GuildFM to wait %s seconds (%s). Calls made: %s in the last minute, "
+            "%s since %s%s",
             wait,
-            len(self._calls),
+            _reason(response),
+            sum(1 for at in self._calls if at > now - 60),
+            sum(1 for at in self._calls if at >= since),
+            f"{datetime.fromtimestamp(since, self.zone):%a %H:%M:%S}",
+            started,
         )
         return self._busy()
 
@@ -296,56 +363,50 @@ class SpotifyClient:
     ) -> SearchResults:
         """A page of tracks matching `query` from `offset`: 10, Spotify's most for a
         development-mode app. Artists come with the first page, and albums too when `albums`
-        is set. The same search within a few minutes is answered from memory.
+        is set. The same search within a day is answered from memory.
 
         With `artist`, only that artist's tracks, and no artists. Spotify's artist:"..." filter
         is exact but stops at 5 songs, so the first page starts with those and every page adds
         the songs credited to the artist from a plain search for their name."""
         if artist is None:
             types = ("track,artist,album" if albums else "track,artist") if offset == 0 else "track"
-            result = await self._search_page(query, types, offset)
-            items, more = result["tracks"]["items"], result["tracks"].get("next") is not None
+            page = await self._search_page(query, types, offset)
+            found, more = page.tracks, page.more
+            artists, found_albums = page.artists, page.albums
         else:
             loose = await self._search_page(f"{artist} {query}".strip(), "track", offset)
             name = artist.casefold()
-            items = [
-                item
-                for item in loose["tracks"]["items"]
-                if item and any(a["name"].casefold() == name for a in item["artists"])
-            ]
+            found = [each for each in loose.tracks if name in each.by]
             # Spotify ranks the best matches first, so a page with none of the artist's songs
             # means the rest won't have any either.
-            more = loose["tracks"].get("next") is not None and bool(items)
-            result = {}
+            more = loose.more and bool(found)
+            artists, found_albums = [], []
             if offset == 0:
                 exact = f'artist:"{artist}" {query}'.strip()
-                result = await self._search_page(exact, "track,album" if albums else "track", 0)
-                items = result["tracks"]["items"] + items
+                page = await self._search_page(exact, "track,album" if albums else "track", 0)
+                found, found_albums = page.tracks + found, page.albums
         # A page can repeat a track; each one appears once. Songs that can't play here are left
         # out, as for albums and playlists.
-        found = {item["id"]: item for item in items if item and item.get("is_playable", True)}
+        tracks = {each.track.id: each.track for each in found if each.playable}
         return SearchResults(
-            tracks=[_track(item) for item in found.values()],
-            artists=[_artist(item) for item in result.get("artists", {}).get("items", []) if item],
-            albums=[_album(item) for item in result.get("albums", {}).get("items", []) if item],
-            more=more,
+            tracks=list(tracks.values()), artists=artists, albums=found_albums, more=more
         )
 
-    async def _search_page(self, query: str, types: str, offset: int) -> dict[str, Any]:
+    async def _search_page(self, query: str, types: str, offset: int) -> _Page:
         now = self._clock()
         key = (" ".join(query.lower().split()), types, offset)
         kept = self._searches.get(key)
         if kept and kept[0] > now:
             return kept[1]
         params = {"q": query, "type": types, "limit": PAGE, "offset": offset}
-        result = await self._get("/search", params | {"market": self._market})
+        page = _page(await self._get("/search", params | {"market": self._market}))
         self._searches.pop(key, None)  # so it goes to the end, as the newest
-        self._searches[key] = (now + SEARCH_KEPT_SECONDS, result)
+        self._searches[key] = (now + SEARCH_KEPT_SECONDS, page)
         if len(self._searches) > SEARCHES_KEPT:
             self._searches = {k: v for k, v in self._searches.items() if v[0] > now}
             while len(self._searches) > SEARCHES_KEPT:
                 del self._searches[next(iter(self._searches))]
-        return result
+        return page
 
     async def track(self, track_id: str) -> SpotifyTrack | None:
         """One track by id, or None if Spotify doesn't have it."""

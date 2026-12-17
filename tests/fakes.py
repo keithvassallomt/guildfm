@@ -576,6 +576,7 @@ class FakeSpotify:
         self.unlisted = False
         self.busy = False
         self.retry_after = "7"  # how long Spotify asks GuildFM to wait while busy
+        self.busy_reason: str | None = None  # such as QUOTA_EXCEEDED, once a day's is spent
         self.searches: list[str] = []  # each search that reached Spotify
 
     @staticmethod
@@ -716,7 +717,12 @@ class FakeSpotify:
         if path == "/v1/search":
             self.searches.append(request.url.params["q"])
         if self.busy:
-            return httpx2.Response(429, headers={"Retry-After": self.retry_after})
+            error = {"status": 429, "message": "API rate limit exceeded"}
+            if self.busy_reason:
+                error["reason"] = self.busy_reason
+            return httpx2.Response(
+                429, headers={"Retry-After": self.retry_after}, json={"error": error}
+            )
         if path.startswith("/v1/playlists/"):
             return self._playlist(path, dict(request.url.params))
         if path.startswith("/v1/albums/"):

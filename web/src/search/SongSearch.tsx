@@ -20,6 +20,12 @@ import search from "./SongSearch.module.css";
 import { TrackRow } from "./TrackRow";
 
 const TYPING_PAUSE_MS = 300;
+/** Fewer letters than this match too much to be worth one of Spotify's searches while someone
+ *  is still typing, so they wait for Enter (which still finds U2). */
+const SHORTEST_SEARCH = 3;
+
+/** The results showing, and how many new songs the last page brought. */
+type Shown = SearchResult & { fresh: number };
 
 export type SearchChanges = { q?: string | null; artist?: string | null };
 
@@ -41,12 +47,16 @@ type Props = {
  *  screen). Whole albums can go into a playlist, and into the queue for curators and admins. */
 export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props) {
   const [typed, setTyped] = useState(query);
-  const [result, setResult] = useState<SearchResult | null>(null);
+  const [result, setResult] = useState<Shown | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   // An album opened from the results.
   const [album, setAlbum] = useState<SearchAlbum | null>(null);
+  // A search too short to go by itself, sent anyway because the person pressed Enter.
+  const [entered, setEntered] = useState<string | null>(null);
+  const trimmed = query.trim();
+  const term = trimmed.length >= SHORTEST_SEARCH || entered === trimmed ? trimmed : "";
   const latest = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const more = useRef<HTMLButtonElement>(null);
@@ -74,20 +84,22 @@ export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props)
     setError(null);
     try {
       const wanted = new URLSearchParams({ offset: String(offset) });
-      if (query.trim()) wanted.set("q", query.trim());
+      if (term) wanted.set("q", term);
       if (artist) wanted.set("artist", artist);
       if (albums) wanted.set("albums", "true");
       const found = await api<SearchResult>("GET", `/search?${wanted}`);
       if (request !== latest.current) return; // a newer search has started
       setResult((current) => {
-        if (!append || !current) return found;
+        if (!append || !current) return { ...found, fresh: found.tracks.length };
         // Later pages are songs only, so the artists and albums from the first page stay.
         // Spotify's pages can overlap; songs already showing aren't shown twice.
         const shown = new Set(current.tracks.map((track) => track.id));
+        const fresh = found.tracks.filter((track) => !shown.has(track.id));
         return {
           ...current,
-          tracks: [...current.tracks, ...found.tracks.filter((track) => !shown.has(track.id))],
+          tracks: [...current.tracks, ...fresh],
           next_offset: found.next_offset,
+          fresh: fresh.length,
         };
       });
     } catch (caught) {
@@ -104,10 +116,11 @@ export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props)
     return () => window.clearTimeout(timer);
   });
 
-  // Search again whenever the query or artist changes.
+  // Search again whenever the query or artist changes. One or two letters on their own wait for
+  // Enter; within an artist, the artist's songs show until there's more to go on.
   useEffect(() => {
     setAlbum(null);
-    if (!query.trim() && !artist) {
+    if (!term && !artist) {
       latest.current++;
       setResult(null);
       setError(null);
@@ -115,23 +128,41 @@ export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props)
       return;
     }
     run(0, false);
-  }, [query, artist]);
+  }, [term, artist]);
 
-  // Spotify gives 10 songs at a time. The next 10 load by themselves when "Show more" scrolls
-  // into view, and again while it's still showing, so a tall screen fills up. Not after an
-  // error, so a busy Spotify isn't asked again and again; the button still works.
+  // Spotify gives 10 songs at a time. The next 10 load by themselves when the person scrolls
+  // "Show more" into view: only after a scroll, not just because it's showing, and not after a
+  // page that brought no new songs or an error. An artist's songs come from a plain search for
+  // their name, so a page can add one song or none, and loading on while the button stayed in
+  // view once fetched 68 pages in a minute, against a daily quota. The button always works.
   useEffect(() => {
     const button = more.current;
     const next = result?.next_offset;
-    if (!button || next == null || loading || error) return;
+    if (!button || next == null || !result?.fresh || loading || error) return;
+    let showing = false;
+    let scrolled = false;
+    let started = false;
+    const load = () => {
+      if (started || !showing || !scrolled) return;
+      started = true;
+      run(next, true);
+    };
     const watcher = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        watcher.disconnect();
-        run(next, true);
-      }
+      showing = entries.some((entry) => entry.isIntersecting);
+      load();
     });
+    // The page scrolling, or whatever the results scroll inside, not some other box.
+    const onScroll = (event: Event) => {
+      if (!(event.target instanceof Node) || !event.target.contains(button)) return;
+      scrolled = true;
+      load();
+    };
     watcher.observe(button);
-    return () => watcher.disconnect();
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => {
+      watcher.disconnect();
+      document.removeEventListener("scroll", onScroll, { capture: true });
+    };
   }, [result, loading, error]);
 
   const add = async (track: SearchTrack) => {
@@ -185,6 +216,12 @@ export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props)
             spellCheck={false}
             enterKeyHint="search"
             onChange={(event) => setTyped(event.target.value)}
+            onKeyDown={(event) => {
+              // Enter searches straight away, even for one or two letters.
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              setEntered(typed.trim());
+              if (typed !== query) onChange({ q: typed });
+            }}
             className={search.input}
           />
           {typed && (
@@ -236,9 +273,11 @@ export function SongSearch({ query, artist, onChange, addTo, autoFocus }: Props)
         <section className={page.empty}>
           <h2 className={page.emptyTitle}>Find something to play</h2>
           <p className={page.emptyText}>
-            {albums
-              ? "Search Spotify for a song, an artist or an album."
-              : "Search Spotify for a song or an artist."}
+            {typed.trim() && typed.trim().length < SHORTEST_SEARCH
+              ? `Keep typing, or press Enter to search for “${typed.trim()}”.`
+              : albums
+                ? "Search Spotify for a song, an artist or an album."
+                : "Search Spotify for a song or an artist."}
           </p>
         </section>
       )}

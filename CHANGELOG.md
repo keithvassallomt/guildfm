@@ -7,6 +7,22 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Searching no longer stops until the next morning after someone looks through an artist's
+  songs. **Show more** loaded the next ten songs by itself for as long as it stayed on screen,
+  and an artist's songs, which often come one or two to a page, could fetch dozens of pages in
+  a minute, using up the searches Spotify allows GuildFM in a day. Now it loads more only as
+  you scroll, and stops after a page with nothing new. Tapping **Show more** always works.
+
+### Changed
+
+- The search starts once three letters are typed. For a shorter name, such as U2, press Enter.
+- A search is remembered for a day rather than ten minutes, so searching for the same thing
+  again, or going back through its pages, doesn't ask Spotify again.
+- When Spotify pauses searching, the journal says why, and how many calls GuildFM had made
+  since the 24 hours Spotify counts began.
+
 ## [0.4.9] - 2026-12-16
 
 ### Changed

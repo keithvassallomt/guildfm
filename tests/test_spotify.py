@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from guildfm.config import Settings
+from guildfm.spotify import DAY
 from tests.fakes import FakeSpotify, spotify_id
 from tests.helpers import ADMIN, sign_in
 
@@ -53,6 +54,21 @@ def test_the_same_search_is_answered_from_memory(client: TestClient, people, spo
         client.get("/api/search", params={"q": query}).raise_for_status()
     client.get("/api/search", params={"q": "dreams", "offset": 10}).raise_for_status()
     assert spotify.searches == ["dreams", "humble", "dreams"]  # the last is a new page
+
+
+def test_a_search_is_answered_from_memory_all_day(client: TestClient, people, spotify) -> None:
+    # Spotify counts a Personal app's calls over a day, so a search isn't asked twice in one.
+    api = client.app.state.spotify
+    now = datetime(2026, 12, 16, 9, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+    api._clock = lambda: now
+    sign_in(client, *people["user"])
+    client.get("/api/search", params={"q": "dreams"}).raise_for_status()
+    now += DAY - 60
+    client.get("/api/search", params={"q": "dreams"}).raise_for_status()
+    assert spotify.searches == ["dreams"]
+    now += 120
+    client.get("/api/search", params={"q": "dreams"}).raise_for_status()
+    assert spotify.searches == ["dreams", "dreams"]
 
 
 def test_search_by_artist(client: TestClient, people) -> None:
@@ -167,6 +183,40 @@ def test_nothing_goes_to_spotify_until_its_wait_is_over(
     now += 64890
     assert client.get("/api/search", params={"q": "fleetwood"}).status_code == 200
     assert spotify.searches == ["dreams", "humble", "fleetwood"]
+
+
+def test_a_pause_is_logged_with_spotifys_reason_and_the_days_calls(
+    client: TestClient, people, spotify: FakeSpotify, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Spotify pauses a spent daily quota until a day after its first call, so the log counts
+    # the calls made since then: what the quota allowed, as Spotify doesn't say.
+    caplog.set_level("WARNING", logger="guildfm.spotify")
+    api = client.app.state.spotify
+    now = datetime(2026, 12, 16, 8, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+    api._clock, api._started = (lambda: now), now - 3600
+    sign_in(client, *people["user"])
+    client.get("/api/search", params={"q": "gyow"}).raise_for_status()  # a token, a search
+    now += 26 * 60 + 18  # 08:26:18
+    client.get("/api/search", params={"q": "dreams"}).raise_for_status()
+    now += 5 * 60 * 60 + 21 * 60 + 42  # 13:48:00, after the token has run out
+    client.get("/api/search", params={"q": "humble"}).raise_for_status()  # a token, a search
+
+    now += 24
+    spotify.busy, spotify.retry_after, spotify.busy_reason = True, "67074", "QUOTA_EXCEEDED"
+    assert client.get("/api/search", params={"q": "fleetwood"}).status_code == 503
+    assert (
+        "Spotify asked GuildFM to wait 67074 seconds (QUOTA_EXCEEDED). Calls made: "
+        "3 in the last minute, 4 since Wed 08:26:18" in caplog.text
+    )
+
+    # Counted from a restart when that came later, as calls before it weren't seen.
+    api.paused_until, api._started = 0, now - 10 * 60
+    spotify.busy_reason = None
+    assert client.get("/api/search", params={"q": "tusk"}).status_code == 503
+    assert (
+        "(API rate limit exceeded). Calls made: 4 in the last minute, 4 since Wed 13:38:24, "
+        "when GuildFM started" in caplog.text
+    )
 
 
 # Connecting an account for playlist import
