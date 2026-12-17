@@ -1,24 +1,31 @@
 """Playback hours: GuildFM opens and closes by itself, in the office's time zone.
 
-At opening time it starts playing if there's anything to play, or as soon as there is. At
-closing time it stops everything. A Stop in between lasts until Play or the next opening.
-Play pressed outside the hours plays for the after-hours time, then GuildFM stops again.
+At opening time it starts the day afresh if there's anything to play, or as soon as there is,
+with the ident and the DJ's welcome made ready just before (opening.py). At closing time it
+stops everything. A Stop in between lasts until Play or the next opening. Play pressed outside
+the hours plays for the after-hours time, then GuildFM stops again.
 """
 
 import asyncio
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, time, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
 from guildfm.playback import NothingToPlay, PlaybackController
 from guildfm.prefs import DAYS, get_pref
 from guildfm.speakers import SpeakersRefused, SpeakersUnavailable
 
+if TYPE_CHECKING:  # opening.py needs the announcer, which needs this module
+    from guildfm.opening import DayOpening
+
 log = logging.getLogger(__name__)
 
 CHECK_SECONDS = 20
+# How long before opening time the day's opening is made: the DJ's welcome takes a few seconds
+# to write and voice, sometimes most of a minute.
+PREPARE_SECONDS = 3 * 60
 
 
 def _clock(text: str) -> time:
@@ -62,6 +69,8 @@ class Scheduler:
         self.waiting_to_start = False
         # Playing outside the hours, after Play: when GuildFM stops again.
         self.after_hours_until: datetime | None = None
+        # Opens the day afresh (opening.py); without it, opening time is a Play.
+        self.opening: DayOpening | None = None
 
     async def _now(self) -> tuple[datetime, dict[str, Any]]:
         async with self._sessions() as db:
@@ -118,6 +127,10 @@ class Scheduler:
             log.info("After-hours play is over")
             self.after_hours_until = None
             await self._controller.stop()
+        change = None if open_now else next_change(schedule, now)
+        ahead = change and (change - now).total_seconds()
+        if self.opening and ahead and ahead <= PREPARE_SECONDS and not self._controller.in_control:
+            self.opening.prepare(change, ahead)
         await self.try_start()
         self._controller.hours = await self.summary()
 
@@ -143,7 +156,11 @@ class Scheduler:
             self.waiting_to_start = False
             return
         try:
-            await self._controller.play()
+            if self.opening:
+                now, _ = await self._now()
+                await self.opening.open(now)
+            else:
+                await self._controller.play()
         except NothingToPlay:
             return
         except SpeakersUnavailable, SpeakersRefused:

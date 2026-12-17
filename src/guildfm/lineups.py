@@ -142,6 +142,17 @@ async def follow(db: AsyncSession, at: datetime) -> Change | None:
     return await _tune(db, lineup, minute_of(at), force=False)
 
 
+async def show_on(db: AsyncSession, at: datetime) -> Opening | None:
+    """The show on at `at` (office time), if a line-up is the source and a station's slot
+    covers that minute."""
+    source = await db.get(SourceState, 1)
+    if source is None or source.lineup_id is None:
+        return None
+    lineup = await db.get(Lineup, source.lineup_id)
+    slot = lineup and slot_at(lineup, minute_of(at))
+    return Opening(slot.station_id, slot.end) if slot and slot.station_id else None
+
+
 async def put_on(db: AsyncSession, lineup: Lineup, at: datetime) -> Change:
     """Make `lineup` the source, starting with the slot that covers `at` (office time)."""
     lineup.last_on_at = time.time()

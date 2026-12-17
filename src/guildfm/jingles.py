@@ -110,6 +110,19 @@ class Rotation:
         self._changes = 0
         return chosen
 
+    def day(self, jingles: list[Jingle]) -> Jingle | None:
+        """The start of the day: one of GuildFM's own idents, or the station's own if there
+        are none, however lately the last jingle played."""
+        for kind in (JingleKind.SYSTEM, JingleKind.STATION):
+            options = [jingle for jingle in jingles if jingle.kind == kind]
+            if options:
+                last = self._last.get(kind.value)
+                chosen = random.choice([j for j in options if j.id != last] or options)
+                self._last[kind.value] = chosen.id
+                self._changes = 0
+                return chosen
+        return None
+
     def next(self, kind: str | None, jingles: list[Jingle]) -> Jingle | None:
         """The next song change, marked for an ident of `kind` or not: the jingle to play."""
         self._changes += 1
@@ -159,8 +172,26 @@ class JinglePlayer:
             jingle = self._rotation.next(marked, jingles)
         if jingle is None:
             return None
+        spoken = self._spoken(jingle, key)
+        self._announcer.say(spoken)
+        return spoken
+
+    async def day_opening(self, key: str) -> Spoken | None:
+        """The ident that opens the day, before the song `key`, for the caller to put on the
+        speakers: one of GuildFM's own (see Rotation.day). None if the station on plays no
+        jingles."""
+        async with self._sessions() as db:
+            source = await current_source(db)
+            station = source.station if source and source.station_id else None
+            if station is None or not station.jingles:
+                return None
+            jingles = await playable(db, station.id)
+        jingle = self._rotation.day(jingles)
+        return jingle and self._spoken(jingle, key)
+
+    def _spoken(self, jingle: Jingle, key: str) -> Spoken:
         clip = Clip(folder(self._media) / jingle.file, jingle.seconds, JINGLES)
-        spoken = Spoken(
+        return Spoken(
             f"{jingle.kind.value.capitalize()} ident: {jingle.name}",
             clip,
             None,
@@ -170,5 +201,3 @@ class JinglePlayer:
             jingle=True,
             title=jingle.name,
         )
-        self._announcer.say(spoken)
-        return spoken

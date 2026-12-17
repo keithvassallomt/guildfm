@@ -400,6 +400,30 @@ class DJ:
         """Say something about the song lined up as `entry_id`, if it's time to. A song that
         `opens` a line-up's show, which runs until that minute, always gets a line opening the
         show. Returns the line queued, if any."""
+        spoken = await self._line(entry_id, key, opens)
+        if spoken:
+            self._announcer.say(spoken)
+        return spoken
+
+    async def open_day(
+        self, entry_id: int, key: str, opens: int | None, at: datetime
+    ) -> Spoken | None:
+        """The line that opens the day at `at`, before the song lined up as `entry_id`, for the
+        caller to put on the speakers: a welcome, and what's on, until the minute `opens` when
+        it's a line-up's show. None if there's no DJ or the line couldn't be made."""
+        try:
+            return await self._line(entry_id, key, opens, day=at)
+        except (AIError, SpeechError) as error:
+            log.warning("The DJ couldn't open the day: %s", error)
+        except Exception:
+            log.exception("The DJ failed to open the day")
+        return None
+
+    async def _line(
+        self, entry_id: int, key: str, opens: int | None, day: datetime | None = None
+    ) -> Spoken | None:
+        """The DJ's line before the song lined up as `entry_id`, if it's time for one; always
+        when it opens a show, or the day at `day`."""
         async with self._sessions() as db:
             source = await current_source(db)
             station = source.station if source and source.station_id else None
@@ -407,7 +431,8 @@ class DJ:
             # A talk station's DJs talk through talkshow.py instead.
             if station is None or not station.dj or entry is None or talks(station):
                 return None
-            playing = await in_state(db, EntryState.PLAYING)
+            # Nothing has played yet when the day opens.
+            playing = None if day else await in_state(db, EntryState.PLAYING)
             before = playing and Song(playing.track.title, playing.track.artists)
             after = Song(entry.track.title, entry.track.artists)
             requester = entry.requester
@@ -443,19 +468,33 @@ class DJ:
         # for a request, named or not: for an album queued whole, on its first song only.
         shout_out = bool(requester) and announcing and not at_kiosk and (not album or starts_album)
         songs = memory.get("songs", every - 1) + 1
-        now = self._clock().astimezone(zone)
+        now = (day or self._clock()).astimezone(zone)
         talked_at = memory.get("talked_at")
         minutes = math.inf if talked_at is None else (now.timestamp() - talked_at) / 60
-        if not (due(songs, minutes, every, unit) or shout_out or opens is not None):
+        opening = opens is not None or day is not None
+        if not (due(songs, minutes, every, unit) or shout_out or opening):
             await self._remember(station_id, {**memory, "songs": songs})
             return None
 
         # The DJ always knows the time, so it doesn't say good morning at four.
         context = await self._awareness.context(location, now) if aware else clock_line(now)
         up_next = f"Up next: {after}."
-        if opens is not None:
-            until = f"{opens // 60:02d}:{opens % 60:02d}"
-            part = f", part of the {lineup} line-up," if lineup else ""
+        until = f"{opens // 60:02d}:{opens % 60:02d}" if opens is not None else None
+        part = f", part of the {lineup} line-up," if lineup else ""
+        if day is not None:
+            # Not carrying on from the evening before, which is what the last lines were.
+            on = (
+                f"Your show, {persona.station}{part} runs until {until}."
+                if until
+                else f"You're on {persona.station}."
+            )
+            up_next = (
+                "GuildFM is just coming on for the day: this is the first thing the office hears "
+                f"today. {on} Open the day: welcome everyone in, and say what's on"
+                + (" and until when. " if until else ". ")
+                + up_next
+            )
+        elif until:
             up_next = (
                 f"Your show, {persona.station}{part} starts now and runs until {until}. Open it: "
                 "welcome everyone, and say what's on and until when. " + up_next
@@ -547,7 +586,6 @@ class DJ:
             title=persona.dj,
             avatars=(avatar,) if avatar else (),
         )
-        self._announcer.say(spoken)
         return spoken
 
     async def _clean(self, script: str, message_id: int) -> bool:

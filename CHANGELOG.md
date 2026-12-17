@@ -14,6 +14,12 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and an artist's songs, which often come one or two to a page, could fetch dozens of pages in
   a minute, using up the searches Spotify allows GuildFM in a day. Now it loads more only as
   you scroll, and stops after a page with nothing new. Tapping **Show more** always works.
+- Each morning starts afresh, rather than carrying on from the evening before. Opening time
+  picked up where closing time paused, so the office heard the end of the last song and then
+  the DJ's line written for it, such as "nearly six... dance your way out" at 08:00. Now the
+  evening's leftovers go, and the day opens with one of GuildFM's own jingles and the DJ's
+  welcome, made a few minutes before opening time so they're ready on the hour, then the first
+  song. A request still waiting plays first; one that closing time cut off doesn't play again.
 
 ### Changed
 

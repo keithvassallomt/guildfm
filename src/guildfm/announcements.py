@@ -40,7 +40,7 @@ from guildfm.models import Announcement, AnnouncementPlay, AnnounceMode, Repeat,
 from guildfm.playback import NotInControl, PlaybackController, Status
 from guildfm.prefs import DAYS, DEFAULTS, get_pref
 from guildfm.schedule import is_open
-from guildfm.speakers import SpeakersRefused, SpeakersUnavailable, clip_item
+from guildfm.speakers import QueueItem, SpeakersRefused, SpeakersUnavailable, clip_item
 from guildfm.speech import Clip, SpeechClient, SpeechError, is_eleven
 
 log = logging.getLogger(__name__)
@@ -561,6 +561,25 @@ class Announcer:
         )
         await controller.queue_before(item, key, "jingle" if spoken.jingle else "dj")
         self._before[key] = (item.key, spoken)
+
+    async def opening(
+        self, jingle: Spoken | None, line: Spoken | None
+    ) -> tuple[QueueItem, str] | None:
+        """The ident and the DJ's line that open the day as one clip for the speakers, and
+        what it is: "jingle", or "dj" with the DJ in it. None with neither."""
+        spoken = line or jingle
+        if jingle and line:
+            spoken = await self._joined(jingle, line) or line
+        if spoken is None:
+            return None
+        address = await self._controller.own_address()
+        item = clip_item(
+            self._url(address, spoken),
+            spoken.title or "GuildFM",
+            seconds=spoken.clip.seconds,
+            avatars=spoken.avatars,
+        )
+        return item, "jingle" if spoken.jingle else "dj"
 
     async def _joined(self, first: Spoken, then: Spoken) -> Spoken | None:
         """`first` and `then` as one clip, one after the other, shown as whoever talks in them.

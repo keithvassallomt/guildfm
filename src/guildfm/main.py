@@ -32,6 +32,7 @@ from guildfm.live import LiveHub, live_socket
 from guildfm.logs import Recent, to_console
 from guildfm.monitor import MonitorRelay, MonitorSystem
 from guildfm.office import Office, OfficeOnly
+from guildfm.opening import DayOpening
 from guildfm.playback import PlaybackController
 from guildfm.prefs import get_pref
 from guildfm.queue import QueueEngine
@@ -199,6 +200,14 @@ def create_app(
             return await app.state.talk.warm_up()
 
         app.state.playback.warm_up = warm_up
+        app.state.opening = DayOpening(
+            app.state.queue,
+            app.state.playback,
+            app.state.dj,
+            app.state.jingles,
+            app.state.announcer,
+        )
+        app.state.schedule.opening = app.state.opening
 
         loops = (
             (
@@ -219,6 +228,7 @@ def create_app(
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task
+        await app.state.opening.close()
         await app.state.radio.close()
         await app.state.dj.close()
         await app.state.talk.close()

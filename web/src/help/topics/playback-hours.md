@@ -18,7 +18,7 @@ GuildFM plays during its playback hours, set for each day of the week in **Setti
 
 ## What happens when
 
-- **At opening time**, GuildFM starts by itself, if there's anything to play. With nothing to play yet, it starts as soon as someone makes a request.
+- **At opening time**, GuildFM starts the day by itself, if there's anything to play. It starts afresh rather than finishing the song closing time cut off, and on a station with a DJ the day opens with one of GuildFM's own jingles and the DJ's welcome. Requests still waiting play first. With nothing to play yet, it starts as soon as someone makes a request.
 - **At closing time**, it stops everything, as if **Stop all** was pressed.
 - **Outside the hours**, nothing plays, scheduled announcements included. Requests wait in the queue.
 - **Play** works at any time. Outside the hours, the music then plays for the **After-hours play** time and stops again by itself. Pressing **Play** again starts that time over, and if opening time comes first, it simply carries on into the day.

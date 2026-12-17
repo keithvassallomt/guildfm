@@ -18,7 +18,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from guildfm.anonymous import ANONYMOUS, named
-from guildfm.lineups import Change, Opening, follow, gap_station, minute_of, put_on
+from guildfm.lineups import Change, Opening, follow, gap_station, minute_of, put_on, show_on
 from guildfm.live import LiveHub
 from guildfm.models import (
     EntryState,
@@ -303,6 +303,39 @@ class QueueEngine:
                 else:
                     entry.state, entry.pinned_position = EntryState.WAITING, 1
             await db.commit()
+
+    async def start_afresh(self, ahead: float) -> tuple[int, QueueItem, int | None] | None:
+        """The start of the day, `ahead` seconds from now. What the evening left goes: the song
+        closing time cut off, even a request, and the song lined up after it, a request going
+        back to the top of the queue and a station's or playlist's pick given back. Then the
+        day's first song is locked in, following the line-up. Returns its entry, its item and,
+        when it's a show's first song, the minute that show ends; None with nothing to play."""
+        async with self.lock, self._sessions() as db:
+            left = await db.scalars(
+                select(QueueEntry).where(
+                    QueueEntry.state.in_((EntryState.PLAYING, EntryState.NEXT))
+                )
+            )
+            for entry in left.unique().all():
+                if entry.state == EntryState.NEXT and entry.requested_by is not None:
+                    entry.state, entry.pinned_position = EntryState.WAITING, 1
+                    continue
+                if entry.state == EntryState.NEXT:
+                    await give_back(db, entry.track_id)
+                await db.delete(entry)
+            await db.commit()
+            await self._follow(db, ahead)
+            head = await self._lock_head(db)
+            if head is None:
+                return None
+            until = None
+            if head.requested_by is None:
+                show = await show_on(db, await self.office_time(db, ahead))
+                if show and show.station_id == head.station_id:
+                    until = show.until
+                # The show opens with the day, not again on its next song.
+                self._opening = None
+            return head.id, self.item(head), until
 
     async def _lock_head(self, db: AsyncSession) -> QueueEntry | None:
         """Take the top request out of the vote and mark it as next, or, with no requests

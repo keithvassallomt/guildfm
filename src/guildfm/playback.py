@@ -1030,6 +1030,31 @@ class PlaybackController:
         self._settle()
         await self.poll()
 
+    async def start_with(self, clip: QueueItem, kind: str, song: QueueItem) -> None:
+        """Take the speakers over afresh with the clip `clip` ("dj" or "jingle") and then
+        `song`, held back until the clip is nearly over (HAND_OVER_SECONDS), as between songs:
+        the start of the day. Whatever GuildFM had on them goes."""
+        held = not self.monitoring  # it's the Sonos speakers that cut waiting songs off
+        items = [clip] if held else [clip, song]
+        await self._call(self._speakers.take_over, items)
+        self._items, self._position = items, 1
+        self._waiting = [song] if held else []
+        self._clips = {clip.key: (kind, song.key)}
+        self._in_control, self._overridden, self._switched = True, False, False
+        self._held = False
+        self._failed = []
+        self._remember()
+        log.info("Opening the day with a clip, then %s", _listed([song]))
+        self._settle()
+        await self.poll()
+
+    async def play_afresh(self) -> None:
+        """Play as if GuildFM had nothing on the speakers: the start of the day, when what the
+        evening left there mustn't carry on."""
+        self._items, self._position, self._waiting, self._clips = [], 1, [], {}
+        self._remember()
+        await self.play()
+
     async def play_clip(self, uids: list[str] | None, url: str) -> list[str]:
         """Play the MP3 at `url` over whatever is on, in the rooms with `uids`, or every room for
         None, each at its own volume. Rooms on the TV are left out. Rooms go at the same time,
