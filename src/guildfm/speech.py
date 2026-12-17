@@ -466,7 +466,8 @@ class SpeechClient:
         raise AssertionError("unreachable")
 
     async def eleven_voices(self) -> list[ElevenVoice]:
-        """The voices made in the ElevenLabs account, by name. Remembered for a few minutes;
+        """The voices in the ElevenLabs account, by name: those made in it and those added from
+        the Voice Library, but not ElevenLabs' own stock voices. Remembered for a few minutes;
         none without a key, or while ElevenLabs can't be reached."""
         if not self._eleven_key:
             return []
@@ -475,7 +476,7 @@ class SpeechClient:
         try:
             response = await self._http.get(
                 f"{ELEVENLABS}/v2/voices",
-                params={"voice_type": "personal", "page_size": 100, "sort": "name"},
+                params={"voice_type": "non-default", "page_size": 100, "sort": "name"},
                 headers={"xi-api-key": self._eleven_key},
             )
             response.raise_for_status()

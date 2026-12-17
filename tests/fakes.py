@@ -461,7 +461,7 @@ class FakeElevenLabs:
                 return httpx2.Response(401, json={"detail": detail})
             return httpx2.Response(200, json=self.subscription)
         if request.url.path == "/v2/voices":
-            assert request.url.params["voice_type"] == "personal"
+            assert request.url.params["voice_type"] == "non-default"
             return httpx2.Response(200, json={"voices": self.voices, "has_more": False})
         if request.url.path.startswith("/v1/music"):
             return self._music(request.url.path, json.loads(request.content))

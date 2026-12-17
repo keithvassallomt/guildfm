@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Voices added to the ElevenLabs account from its Voice Library now show up when choosing
+  a DJ's or an announcement's voice, alongside the ones made in the account.
+
 ## [0.4.10] - 2026-12-17
 
 ### Fixed
