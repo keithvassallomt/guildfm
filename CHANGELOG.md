@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-17
+
 ### Fixed
 
 - Voices added to the ElevenLabs account from its Voice Library now show up when choosing
