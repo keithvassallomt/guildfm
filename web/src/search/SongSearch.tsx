@@ -19,7 +19,9 @@ import { AlbumView, albumLine } from "./AlbumView";
 import search from "./SongSearch.module.css";
 import { TrackRow } from "./TrackRow";
 
-const TYPING_PAUSE_MS = 300;
+/** Phone typing averages about 330 ms a letter, so a shorter pause searched for half-typed
+ *  words, each one of Spotify's searches. 600 ms waits out about 70% of those pauses. */
+const TYPING_PAUSE_MS = 600;
 /** Fewer letters than this match too much to be worth one of Spotify's searches while someone
  *  is still typing, so they wait for Enter (which still finds U2). */
 const SHORTEST_SEARCH = 3;

@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Searching lasts the whole day on busy days. GuildFM searched whenever typing paused for
+  300 ms, which on a phone is about the gap between two letters, so most searches were for
+  half-typed words, and on 21 December they used up the searches Spotify allows in a day by
+  half past four. Search now waits for 600 ms without typing, and 800 ms on the kiosk.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

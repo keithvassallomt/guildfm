@@ -6,7 +6,8 @@ import k from "./Kiosk.module.css";
 
 /** How long the picker stays open without a touch, so the next person finds the wall. */
 const IDLE_MS = 60_000;
-const SEARCH_DELAY_MS = 300;
+/** Longer than the main search's pause: tapping the on-screen keyboard is slower. */
+const SEARCH_DELAY_MS = 800;
 const ROWS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
 export type Pick = { track: SearchTrack; blocked: boolean; note: string };
