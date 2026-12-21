@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-21
+
 ### Fixed
 
 - Searching lasts the whole day on busy days. GuildFM searched whenever typing paused for
